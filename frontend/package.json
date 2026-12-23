@@ -1,0 +1,21 @@
+{
+    "name":  "vibeboard-ai",
+    "version":  "1.0.0",
+    "private":  true,
+    "type":  "module",
+    "scripts":  {
+                    "dev":  "vite --configLoader runner --host localhost --strictPort",
+                    "build":  "vite build --configLoader runner",
+                    "preview":  "vite preview --configLoader runner --host localhost --strictPort"
+                },
+    "dependencies":  {
+                         "lucide-react":  "0.546.0",
+                         "react":  "19.2.8",
+                         "react-dom":  "19.2.8"
+                     },
+    "devDependencies":  {
+                            "@tailwindcss/vite":  "4.3.3",
+                            "tailwindcss":  "4.3.3",
+                            "vite":  "6.4.3"
+                        }
+}

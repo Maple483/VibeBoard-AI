@@ -1,0 +1,75 @@
+from fastapi import APIRouter, HTTPException, Query
+
+from ..database import DEMO_USER, database
+from ..schemas import InterestUpdate
+from ..seed import CATEGORIES
+
+router = APIRouter()
+
+IMAGE_SELECT = """
+    SELECT i.*, EXISTS (
+        SELECT 1 FROM likes WHERE user_id = ? AND image_id = i.id
+    ) AS liked FROM images i
+"""
+
+
+def image_data(row):
+    image = dict(row)
+    image["liked"] = bool(image["liked"])
+    return image
+
+
+@router.get("/images")
+def images(q: str = Query("", max_length=120), category: str = "", personalized: bool = False):
+    query = q.strip().casefold()
+    with database() as db:
+        rows = db.execute(IMAGE_SELECT + """
+            WHERE (? = '' OR i.category = ?) AND (
+                NOT ? OR i.category IN (SELECT category FROM interests WHERE user_id = ?)
+                OR NOT EXISTS (SELECT 1 FROM interests WHERE user_id = ?)
+            ) ORDER BY i.position
+        """, (DEMO_USER, category, category, personalized, DEMO_USER, DEMO_USER)).fetchall()
+    return [image_data(row) for row in rows
+            if query in row["title"].casefold() or query in row["category"].casefold()]
+
+
+@router.get("/interests")
+def get_interests():
+    with database() as db:
+        selected = {row["category"] for row in db.execute(
+            "SELECT category FROM interests WHERE user_id = ?", (DEMO_USER,)
+        )}
+        user = db.execute("SELECT onboarded FROM users WHERE id = ?", (DEMO_USER,)).fetchone()
+    return {"available": CATEGORIES, "selected": [c for c in CATEGORIES if c in selected],
+            "onboarded": bool(user["onboarded"])}
+
+
+@router.put("/interests")
+def update_interests(update: InterestUpdate):
+    with database() as db:
+        db.execute("DELETE FROM interests WHERE user_id = ?", (DEMO_USER,))
+        db.executemany("INSERT INTO interests VALUES (?, ?)",
+                       [(DEMO_USER, category) for category in update.categories])
+        db.execute("UPDATE users SET onboarded = 1 WHERE id = ?", (DEMO_USER,))
+    return get_interests()
+
+
+def require_image(db, image_id):
+    if db.execute("SELECT 1 FROM images WHERE id = ?", (image_id,)).fetchone() is None:
+        raise HTTPException(404, "Image not found.")
+
+
+@router.put("/images/{image_id}/like")
+def like_image(image_id: int):
+    with database() as db:
+        require_image(db, image_id)
+        db.execute("INSERT OR IGNORE INTO likes VALUES (?, ?)", (DEMO_USER, image_id))
+    return {"liked": True}
+
+
+@router.delete("/images/{image_id}/like")
+def unlike_image(image_id: int):
+    with database() as db:
+        require_image(db, image_id)
+        db.execute("DELETE FROM likes WHERE user_id = ? AND image_id = ?", (DEMO_USER, image_id))
+    return {"liked": False}

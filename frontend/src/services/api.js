@@ -1,0 +1,31 @@
+async function request(path, method = 'GET', body, signal) {
+  let response
+  try {
+    response = await fetch('/api' + path, {
+      method, signal,
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  } catch (error) {
+    if (error.name === 'AbortError') throw error
+    throw new Error('The server is unavailable. Check that FastAPI is running and try again.')
+  }
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}))
+    const detail = typeof payload.detail === 'string' ? payload.detail : payload.detail?.[0]?.msg
+    throw new Error(detail || 'Something went wrong. Please try again.')
+  }
+  return response.json()
+}
+
+export const api = {
+  interests: () => request('/interests'),
+  updateInterests: categories => request('/interests', 'PUT', { categories }),
+  images: (params, signal) => request('/images?' + new URLSearchParams(params), 'GET', undefined, signal),
+  like: (id, liked) => request('/images/' + id + '/like', liked ? 'DELETE' : 'PUT'),
+  boards: () => request('/moodboards'),
+  create: name => request('/moodboards', 'POST', { name }),
+  board: (id, signal) => request('/moodboards/' + id, 'GET', undefined, signal),
+  save: (board, image) => request('/moodboards/' + board + '/images/' + image, 'PUT'),
+  remove: (board, image) => request('/moodboards/' + board + '/images/' + image, 'DELETE'),
+}
