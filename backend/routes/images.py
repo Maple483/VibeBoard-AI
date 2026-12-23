@@ -6,11 +6,12 @@ from ..seed import CATEGORIES
 
 router = APIRouter()
 
-IMAGE_SELECT = """
-    SELECT i.*, EXISTS (
+IMAGE_COLUMNS = """
+    i.*, EXISTS (
         SELECT 1 FROM likes WHERE user_id = ? AND image_id = i.id
-    ) AS liked FROM images i
+    ) AS liked
 """
+IMAGE_SELECT = f"SELECT {IMAGE_COLUMNS} FROM images i"
 
 
 def image_data(row):
@@ -30,7 +31,7 @@ def images(q: str = Query("", max_length=120), category: str = "", personalized:
             ) ORDER BY i.position
         """, (DEMO_USER, category, category, personalized, DEMO_USER, DEMO_USER)).fetchall()
     return [image_data(row) for row in rows
-            if query in row["title"].casefold() or query in row["category"].casefold()]
+            if any(query in row[field].casefold() for field in ("title", "category", "medium"))]
 
 
 @router.get("/interests")

@@ -3,6 +3,7 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
+from .image_ai.settings import EMBEDDING_DIM
 from .seed import seed_images
 
 DEMO_USER = 1
@@ -23,7 +24,7 @@ def database():
 
 def initialize():
     with database() as db:
-        db.executescript("""
+        db.executescript(f"""
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY,
                 name TEXT NOT NULL,
@@ -37,7 +38,8 @@ def initialize():
                 attribution TEXT NOT NULL,
                 source_url TEXT NOT NULL,
                 shape INTEGER NOT NULL,
-                position INTEGER NOT NULL
+                position INTEGER NOT NULL,
+                medium TEXT NOT NULL DEFAULT 'Photography'
             );
             CREATE TABLE IF NOT EXISTS interests (
                 user_id INTEGER REFERENCES users(id),
@@ -59,6 +61,25 @@ def initialize():
                 image_id INTEGER REFERENCES images(id),
                 PRIMARY KEY (moodboard_id, image_id)
             );
+            CREATE TABLE IF NOT EXISTS image_embeddings (
+                image_id INTEGER PRIMARY KEY REFERENCES images(id) ON DELETE CASCADE,
+                model_name TEXT NOT NULL,
+                model_revision TEXT NOT NULL,
+                image_fingerprint TEXT NOT NULL,
+                tag_set_id TEXT NOT NULL,
+                vector BLOB NOT NULL CHECK (length(vector) = {EMBEDDING_DIM * 4})
+            );
+            CREATE TABLE IF NOT EXISTS image_ai_tags (
+                image_id INTEGER NOT NULL REFERENCES image_embeddings(image_id) ON DELETE CASCADE,
+                tag TEXT NOT NULL,
+                score REAL NOT NULL CHECK (score BETWEEN -1 AND 1),
+                PRIMARY KEY (image_id, tag)
+            );
         """)
+        # Serialize the migration and seed so concurrent startup or CLI runs can share the database.
+        db.execute("BEGIN IMMEDIATE")
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(images)")}
+        if "medium" not in columns:
+            db.execute("ALTER TABLE images ADD COLUMN medium TEXT NOT NULL DEFAULT 'Photography'")
         db.execute("INSERT OR IGNORE INTO users (id, name) VALUES (?, ?)", (DEMO_USER, "Demo"))
         seed_images(db)

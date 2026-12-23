@@ -10,11 +10,14 @@ export function Photo({ src, alt, className = '', eager = false }) {
       </div>
 }
 
-export function Gallery({ images, onLike, onSave, onRemove, busy }) {
+export function Gallery({ images, onLike, onSave, onRemove, onOpen, busy }) {
   return <div className="gallery">
     {images.map(image => <article key={image.id} className="pin">
       <div className={'pin-media shape-' + image.shape}>
-        <Photo src={image.url} alt={image.title} />
+        <button type="button" className="pin-open" aria-label={'Open ' + image.title}
+          onClick={() => onOpen(image.id)}>
+          <Photo src={image.url} alt="" />
+        </button>
         <button type="button" className={'like-button ' + (image.liked ? 'liked' : '')}
           aria-label={(image.liked ? 'Unlike ' : 'Like ') + image.title} aria-pressed={image.liked}
           disabled={busy === image.id} onClick={() => onLike(image)}>

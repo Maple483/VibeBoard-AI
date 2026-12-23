@@ -22,6 +22,8 @@ export const api = {
   interests: () => request('/interests'),
   updateInterests: categories => request('/interests', 'PUT', { categories }),
   images: (params, signal) => request('/images?' + new URLSearchParams(params), 'GET', undefined, signal),
+  image: (id, signal) => request('/images/' + id, 'GET', undefined, signal),
+  similar: (id, signal) => request('/images/' + id + '/similar?limit=6', 'GET', undefined, signal),
   like: (id, liked) => request('/images/' + id + '/like', liked ? 'DELETE' : 'PUT'),
   boards: () => request('/moodboards'),
   create: name => request('/moodboards', 'POST', { name }),

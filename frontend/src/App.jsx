@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import {
   ArrowDownRight, ArrowLeft, ArrowUpRight, Bookmark, ChevronRight, Compass,
-  Grid2X2, Heart, House, Image, Plus, Search, SlidersHorizontal, Sparkles, X,
+  Grid2X2, Heart, House, Plus, Search, SlidersHorizontal, Sparkles, X,
 } from 'lucide-react'
 import { Gallery, Photo } from './components/Gallery'
 import Interests from './components/Interests'
 import BoardDialog from './components/BoardDialog'
+import ImageDetail from './components/ImageDetail'
+import State from './components/State'
 import { api } from './services/api'
 
 const navigation = [
@@ -35,6 +37,7 @@ function App() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [dialog, setDialog] = useState(null)
+  const [imageId, setImageId] = useState(null)
   const [revision, setRevision] = useState(0)
   const [notice, setNotice] = useState('')
   const [actionError, setActionError] = useState('')
@@ -58,6 +61,7 @@ function App() {
   useEffect(() => {
     const sync = () => {
       setPage(readPage())
+      setImageId(null)
       setCategory('')
       setQuery('')
       setActionError('')
@@ -126,8 +130,14 @@ function App() {
         return { ...previous, value: isGallery ? updated : { ...previous.value, images: updated } }
       })
       setRevision(value => value + 1)
+      return remove ? undefined : !image.liked
     } catch (error) { setActionError(error.message) }
     finally { setBusy(null) }
+  }
+
+  function openImage(id) {
+    setActionError('')
+    setImageId(id)
   }
 
   function completed(board, saved) {
@@ -144,7 +154,7 @@ function App() {
       }} /> : <p role="status">Loading VibeBoard…</p>}</div>}
   </div>
 
-  const emptyMessage = searching ? 'Try a different title or category.' : 'Try another category.'
+  const emptyMessage = searching ? 'Try a different title, category, or medium.' : 'Try another category.'
   return <div className="app-shell">
     <aside className="sidebar">
       <a href="#home" className="brand-link" aria-label="VibeBoard AI home"><Brand /></a>
@@ -165,7 +175,7 @@ function App() {
         {isGallery && <div className="search">
           <Search size={18} />
           <input type="search" value={query} maxLength={120} aria-label="Search images"
-            placeholder="Search images or categories…" onChange={event => { setQuery(event.target.value); setCategory('') }} />
+            placeholder="Search title, category, or medium…" onChange={event => { setQuery(event.target.value); setCategory('') }} />
           {query && <button type="button" className="icon-button" aria-label="Clear search" onClick={() => setQuery('')}><X size={16} /></button>}
         </div>}
         <button type="button" className="top-create" onClick={() => setDialog({})}><Plus size={18} /><span>New board</span></button>
@@ -198,7 +208,7 @@ function App() {
         <State error={current.error} loading={!current.value} retry={reload}
           empty={current.value?.length === 0 ? ['No images found', emptyMessage] : null}>
           {current.value && <Gallery images={current.value} onLike={updateImage}
-            onSave={image => setDialog({ image })} busy={busy} />}
+            onSave={image => setDialog({ image })} onOpen={openImage} busy={busy} />}
         </State>
       </div>}
 
@@ -218,7 +228,7 @@ function App() {
           action={boardId ? () => changePage('explore') : () => setDialog({})}
           actionLabel={boardId ? 'Explore images' : 'New moodboard'}>
           {boardId && current.value && <Gallery images={current.value.images} onLike={updateImage}
-            onRemove={image => updateImage(image, true)} busy={busy} />}
+            onRemove={image => updateImage(image, true)} onOpen={openImage} busy={busy} />}
           {!boardId && current.value && <div className="boards-grid">{current.value.map(board =>
             <a className="board-card" href={'#moodboards/' + board.id} key={board.id}>
               <Photo src={board.cover_url} alt="" />
@@ -230,18 +240,12 @@ function App() {
 
       {section === 'interests' && <Interests profile={profile} onSave={saveInterests} />}
     </main>
+    {imageId !== null && <ImageDetail imageId={imageId} open={openImage} close={() => openImage(null)}
+      onLike={updateImage} onSave={image => setDialog({ image })} busy={busy} actionError={actionError}
+      revision={revision} notice={notice} />}
     {dialog && <BoardDialog dialog={dialog} close={() => setDialog(null)} completed={completed} />}
-    {notice && <div className="toast" role="status"><Heart size={17} />{notice}</div>}
+    {notice && imageId === null && <div className="toast" role="status"><Heart size={17} />{notice}</div>}
   </div>
-}
-
-function State({ error, loading, retry, empty, action, actionLabel, children }) {
-  if (error) return <div className="state"><p className="error" role="alert">{error}</p>
-    <button type="button" className="subtle-button" onClick={retry}>Try again</button></div>
-  if (loading) return <div className="state" role="status">Loading…</div>
-  if (empty) return <div className="state"><Image size={25} /><h3>{empty[0]}</h3><p>{empty[1]}</p>
-    {action && <button type="button" className="primary" onClick={action}>{actionLabel}</button>}</div>
-  return children
 }
 
 export default App
