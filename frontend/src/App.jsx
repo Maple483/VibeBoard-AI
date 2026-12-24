@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowDownRight, ArrowLeft, ArrowUpRight, Bookmark, ChevronRight, Compass,
   Grid2X2, Heart, House, Plus, Search, SlidersHorizontal, Sparkles, X,
@@ -39,6 +39,9 @@ function App() {
   const [dialog, setDialog] = useState(null)
   const [imageId, setImageId] = useState(null)
   const [revision, setRevision] = useState(0)
+  const [recommendationRevision, setRecommendationRevision] = useState(0)
+  const openDetail = useRef(null)
+  const refreshOnClose = useRef(false)
   const [notice, setNotice] = useState('')
   const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(null)
@@ -47,7 +50,9 @@ function App() {
   const boardId = page.split('/')[1]
   const isGallery = section === 'home' || section === 'explore'
   const searching = Boolean(query.trim())
-  const categoryList = section === 'home' && !searching ? profile?.selected : profile?.available
+  const recommending = section === 'home' && !searching
+  const listingRevision = recommending ? recommendationRevision : revision
+  const categoryList = profile?.available
   const resourceKey = JSON.stringify([page, query, category, profile?.selected])
   const current = resource.key === resourceKey ? resource : { value: null, error: '' }
 
@@ -61,6 +66,8 @@ function App() {
   useEffect(() => {
     const sync = () => {
       setPage(readPage())
+      openDetail.current = null
+      refreshOnClose.current = false
       setImageId(null)
       setCategory('')
       setQuery('')
@@ -76,9 +83,10 @@ function App() {
     const controller = new AbortController()
     const load = async () => {
       try {
-        const value = isGallery
-          ? await api.images({ q: query, category, personalized: section === 'home' && !searching }, controller.signal)
-          : boardId ? await api.board(boardId, controller.signal) : await api.boards()
+        let value
+        if (recommending) value = await api.recommendations(category, controller.signal)
+        else if (isGallery) value = await api.images({ q: query, category }, controller.signal)
+        else value = boardId ? await api.board(boardId, controller.signal) : await api.boards()
         if (!controller.signal.aborted) setResource({ key: resourceKey, value, error: '' })
       } catch (error) {
         if (!controller.signal.aborted) setResource({ key: resourceKey, value: null, error: error.message })
@@ -86,7 +94,7 @@ function App() {
     }
     const timeout = setTimeout(load, searching ? 180 : 0)
     return () => { clearTimeout(timeout); controller.abort() }
-  }, [resourceKey, revision, isGallery, profile, section, query, category, searching, boardId])
+  }, [resourceKey, listingRevision, recommending, isGallery, profile, section, query, category, searching, boardId])
 
   useEffect(() => {
     if (!notice) return
@@ -102,9 +110,25 @@ function App() {
     } else window.location.hash = id
   }
 
+  const refreshRecommendations = useCallback(() => {
+    if (openDetail.current !== null) refreshOnClose.current = true
+    else setRecommendationRevision(value => value + 1)
+  }, [])
+
+  const trackInteraction = useCallback(async (id, kind) => {
+    try {
+      await api.interaction({ image_id: id, kind, event_id: window.crypto.randomUUID() })
+    } catch {
+      return false
+    }
+    if (kind !== 'impression') refreshRecommendations()
+    return true
+  }, [refreshRecommendations])
+
   function reload() {
     setResource({ key: '', value: null, error: '' })
-    setRevision(value => value + 1)
+    if (recommending) setRecommendationRevision(value => value + 1)
+    else setRevision(value => value + 1)
   }
 
   async function saveInterests(selected) {
@@ -130,20 +154,30 @@ function App() {
         return { ...previous, value: isGallery ? updated : { ...previous.value, images: updated } }
       })
       setRevision(value => value + 1)
+      if (!remove) refreshRecommendations()
       return remove ? undefined : !image.liked
     } catch (error) { setActionError(error.message) }
     finally { setBusy(null) }
   }
 
-  function openImage(id) {
+  function openImage(id, fromSimilar = false) {
+    if (openDetail.current === id) return
+    openDetail.current = id
     setActionError('')
     setImageId(id)
+    if (id === null) {
+      if (refreshOnClose.current) refreshRecommendations()
+      refreshOnClose.current = false
+      return
+    }
+    if (fromSimilar) trackInteraction(id, 'similar_click')
   }
 
   function completed(board, saved) {
     setDialog(null)
     setNotice(saved ? 'Saved to ' + board.name : 'Moodboard created')
-    if (!saved) changePage('moodboards/' + board.id)
+    if (saved) refreshRecommendations()
+    else changePage('moodboards/' + board.id)
   }
 
   if (!profile || !profile.onboarded) return <div className="welcome">
@@ -194,8 +228,8 @@ function App() {
           </button>
         </section>}
         <div className="section-heading">
-          <div><h2>{searching ? 'Search results' : section === 'home' ? 'Picked for you' : 'Explore the gallery'}</h2>
-            <p>{searching ? 'Results for “' + query.trim() + '”' : section === 'home' ? 'Fresh inspiration from your interests.' : 'Find something worth saving.'}</p></div>
+          <div><h2>{searching ? 'Search results' : section === 'home' ? 'Recommended for you' : 'Explore the gallery'}</h2>
+            <p>{searching ? 'Results for “' + query.trim() + '”' : section === 'home' ? 'Shaped by your interests and what you explore.' : 'Find something worth saving.'}</p></div>
           {!searching && section === 'home' && <button className="subtle-button" type="button" onClick={() => changePage('interests')}>
             <SlidersHorizontal size={16} /> Edit interests
           </button>}
@@ -208,7 +242,8 @@ function App() {
         <State error={current.error} loading={!current.value} retry={reload}
           empty={current.value?.length === 0 ? ['No images found', emptyMessage] : null}>
           {current.value && <Gallery images={current.value} onLike={updateImage}
-            onSave={image => setDialog({ image })} onOpen={openImage} busy={busy} />}
+            onSave={image => setDialog({ image })} onOpen={openImage} busy={busy}
+            onImpression={trackInteraction} impressionsPaused={imageId !== null || dialog !== null} />}
         </State>
       </div>}
 
@@ -228,7 +263,8 @@ function App() {
           action={boardId ? () => changePage('explore') : () => setDialog({})}
           actionLabel={boardId ? 'Explore images' : 'New moodboard'}>
           {boardId && current.value && <Gallery images={current.value.images} onLike={updateImage}
-            onRemove={image => updateImage(image, true)} onOpen={openImage} busy={busy} />}
+            onRemove={image => updateImage(image, true)} onOpen={openImage} busy={busy}
+            onImpression={trackInteraction} impressionsPaused={imageId !== null || dialog !== null} />}
           {!boardId && current.value && <div className="boards-grid">{current.value.map(board =>
             <a className="board-card" href={'#moodboards/' + board.id} key={board.id}>
               <Photo src={board.cover_url} alt="" />
@@ -240,7 +276,8 @@ function App() {
 
       {section === 'interests' && <Interests profile={profile} onSave={saveInterests} />}
     </main>
-    {imageId !== null && <ImageDetail imageId={imageId} open={openImage} close={() => openImage(null)}
+    {imageId !== null && <ImageDetail imageId={imageId} open={id => openImage(id, true)} close={() => openImage(null)}
+      onInteraction={trackInteraction} impressionsPaused={dialog !== null}
       onLike={updateImage} onSave={image => setDialog({ image })} busy={busy} actionError={actionError}
       revision={revision} notice={notice} />}
     {dialog && <BoardDialog dialog={dialog} close={() => setDialog(null)} completed={completed} />}

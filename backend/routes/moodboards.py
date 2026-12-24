@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException
 
 from ..database import DEMO_USER, database
+from ..recommendations.events import record_event
 from ..schemas import MoodboardCreate
 from .images import IMAGE_SELECT, image_data, require_image
 
@@ -53,7 +54,9 @@ def save_image(board_id: int, image_id: int):
     with database() as db:
         require_board(db, board_id)
         require_image(db, image_id)
-        db.execute("INSERT OR IGNORE INTO moodboard_images VALUES (?, ?)", (board_id, image_id))
+        result = db.execute("INSERT OR IGNORE INTO moodboard_images VALUES (?, ?)", (board_id, image_id))
+        if result.rowcount:
+            record_event(db, DEMO_USER, image_id, "save")
     return {"saved": True}
 
 

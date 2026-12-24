@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Query
 
 from ..database import DEMO_USER, database
+from ..recommendations.events import record_event
 from ..schemas import InterestUpdate
 from ..seed import CATEGORIES
 
@@ -64,7 +65,9 @@ def require_image(db, image_id):
 def like_image(image_id: int):
     with database() as db:
         require_image(db, image_id)
-        db.execute("INSERT OR IGNORE INTO likes VALUES (?, ?)", (DEMO_USER, image_id))
+        result = db.execute("INSERT OR IGNORE INTO likes VALUES (?, ?)", (DEMO_USER, image_id))
+        if result.rowcount:
+            record_event(db, DEMO_USER, image_id, "like")
     return {"liked": True}
 
 
@@ -72,5 +75,7 @@ def like_image(image_id: int):
 def unlike_image(image_id: int):
     with database() as db:
         require_image(db, image_id)
-        db.execute("DELETE FROM likes WHERE user_id = ? AND image_id = ?", (DEMO_USER, image_id))
+        result = db.execute("DELETE FROM likes WHERE user_id = ? AND image_id = ?", (DEMO_USER, image_id))
+        if result.rowcount:
+            record_event(db, DEMO_USER, image_id, "unlike")
     return {"liked": False}

@@ -5,13 +5,24 @@ import { Photo } from './Gallery'
 import State from './State'
 import RelatedTutorials from './RelatedTutorials'
 import useImageResource from '../hooks/useImageResource'
+import useImpressions from '../hooks/useImpressions'
 
-export default function ImageDetail({ imageId, close, open, onLike, onSave, busy, actionError, revision, notice }) {
+export default function ImageDetail({ imageId, close, open, onLike, onSave, busy, actionError, revision, notice, onInteraction, impressionsPaused }) {
   const modal = useRef(null)
   const dismiss = useRef(null)
+  const lastViewed = useRef(null)
   const detail = useImageResource(imageId, api.image, revision)
   const similar = useImageResource(imageId, api.similar)
+  const similarGrid = useImpressions(similar.value, onInteraction, impressionsPaused || !detail.value)
   const image = detail.value
+  const viewedId = image?.id
+
+  useEffect(() => {
+    if (viewedId && lastViewed.current !== viewedId) {
+      lastViewed.current = viewedId
+      onInteraction(viewedId, 'detail_view')
+    }
+  }, [viewedId, onInteraction])
 
   useEffect(() => { modal.current.showModal() }, [])
   useEffect(() => {
@@ -66,7 +77,7 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
                     <li key={item.tag}>{item.tag}</li>)}</ul> : <p className="muted">No AI tags are available for this image yet.</p>}
                 </div>
               </div>
-              <RelatedTutorials imageId={image.id} />
+              <RelatedTutorials imageId={image.id} onVideoClick={() => onInteraction(image.id, 'tutorial_click')} />
             </div>
           </div>
           <section className="detail-similar" aria-labelledby="similar-heading">
@@ -75,8 +86,9 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
               empty={similar.value?.length === 0 ? ['No similar images yet', image.embedding_ready
                 ? 'Other images need embeddings before they can be compared.'
                 : 'This image has not been analyzed yet.'] : null}>
-              {similar.value && <div className="similar-grid">{similar.value.map(item =>
-                <button type="button" key={item.id} className="similar-card" aria-label={'Open ' + item.title}
+              {similar.value && <div className="similar-grid" ref={similarGrid}>{similar.value.map(item =>
+                <button type="button" key={item.id} className="similar-card" data-impression-id={item.id}
+                  aria-label={'Open ' + item.title}
                   onClick={() => open(item.id)}>
                   <Photo src={item.url} alt="" />
                   <span>{item.title}</span>

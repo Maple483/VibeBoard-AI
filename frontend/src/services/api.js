@@ -1,8 +1,8 @@
-async function request(path, method = 'GET', body, signal) {
+async function request(path, method = 'GET', body, signal, keepalive = false) {
   let response
   try {
     response = await fetch('/api' + path, {
-      method, signal,
+      method, signal, keepalive,
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,
     })
@@ -22,6 +22,8 @@ export const api = {
   interests: () => request('/interests'),
   updateInterests: categories => request('/interests', 'PUT', { categories }),
   images: (params, signal) => request('/images?' + new URLSearchParams(params), 'GET', undefined, signal),
+  recommendations: (category, signal) => request('/recommendations?' + new URLSearchParams({ category }), 'GET', undefined, signal),
+  interaction: body => request('/interactions', 'POST', body, undefined, true),
   image: (id, signal) => request('/images/' + id, 'GET', undefined, signal),
   similar: (id, signal) => request('/images/' + id + '/similar?limit=6', 'GET', undefined, signal),
   tutorials: (id, signal) => request('/images/' + id + '/tutorials', 'GET', undefined, signal),

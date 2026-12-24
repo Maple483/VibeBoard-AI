@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Bookmark, Heart, ImageOff, X } from 'lucide-react'
+import useImpressions from '../hooks/useImpressions'
 
 export function Photo({ src, alt, className = '', eager = false, referrerPolicy }) {
   const [failed, setFailed] = useState(false)
@@ -10,10 +11,11 @@ export function Photo({ src, alt, className = '', eager = false, referrerPolicy 
       </div>
 }
 
-export function Gallery({ images, onLike, onSave, onRemove, onOpen, busy }) {
-  return <div className="gallery">
+export function Gallery({ images, onLike, onSave, onRemove, onOpen, busy, onImpression, impressionsPaused }) {
+  const grid = useImpressions(images, onImpression, impressionsPaused)
+  return <div className="gallery" ref={grid}>
     {images.map(image => <article key={image.id} className="pin">
-      <div className={'pin-media shape-' + image.shape}>
+      <div className={'pin-media shape-' + image.shape} data-impression-id={image.id}>
         <button type="button" className="pin-open" aria-label={'Open ' + image.title}
           onClick={() => onOpen(image.id)}>
           <Photo src={image.url} alt="" />
@@ -36,6 +38,10 @@ export function Gallery({ images, onLike, onSave, onRemove, onOpen, busy }) {
           {onRemove ? <X size={18} /> : <Bookmark size={18} />}
         </button>
       </div>
+      {image.recommendation_reason && <details className="pin-reason">
+        <summary aria-label={'Why this? ' + image.title}>Why this?</summary>
+        <p>{image.recommendation_reason}</p>
+      </details>}
     </article>)}
   </div>
 }

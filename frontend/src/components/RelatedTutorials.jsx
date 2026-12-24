@@ -7,7 +7,7 @@ import State from './State'
 
 const CONSENT = 'vibeboard-youtube-tutorials-v1'
 
-function TutorialMatches({ imageId }) {
+function TutorialMatches({ imageId, onVideoClick }) {
   const { value, error, retry } = useImageResource(imageId, api.tutorials)
   const tutorials = value?.tutorials
   const unavailable = value?.youtube_status === 'unavailable'
@@ -29,7 +29,8 @@ function TutorialMatches({ imageId }) {
             <h3>{video.title}</h3>
             <p className="tutorial-channel">{video.channel}</p>
             <p className="tutorial-match"><strong>VibeBoard match</strong> {video.match_explanation}</p>
-            <a className="tutorial-link" href={video.url} target="_blank" rel="noreferrer">
+            <a className="tutorial-link" href={video.url} target="_blank" rel="noreferrer"
+              onClick={onVideoClick} onAuxClick={event => { if (event.button === 1) onVideoClick?.() }}>
               <img src="/youtube-icon-red-20.png" width="29" height="21" alt="" />
               Open on YouTube <ArrowUpRight size={13} />
             </a>
@@ -39,7 +40,7 @@ function TutorialMatches({ imageId }) {
   </>
 }
 
-export default function RelatedTutorials({ imageId }) {
+export default function RelatedTutorials({ imageId, onVideoClick }) {
   const [visible, setVisible] = useState(() => {
     try { return window.localStorage.getItem(CONSENT) === 'yes' }
     catch { return false }
@@ -57,7 +58,7 @@ export default function RelatedTutorials({ imageId }) {
 
   return <section className="related-tutorials" aria-labelledby="tutorials-heading">
     <h2 id="tutorials-heading">Related tutorials</h2>
-    {visible ? <TutorialMatches imageId={imageId} /> :
+    {visible ? <TutorialMatches imageId={imageId} onVideoClick={onVideoClick} /> :
       <div className="tutorial-consent">
         <p>By showing tutorials, you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube Terms of Service</a> and the <a href="/tutorial-privacy.html" target="_blank" rel="noreferrer">tutorial privacy notice</a>.</p>
         <button className="subtle-button" type="button" onClick={() => changeVisibility(true)}>Show tutorials</button>

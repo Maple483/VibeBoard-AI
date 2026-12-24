@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 
 from .database import initialize
-from .routes import image_ai, images, moodboards, tutorials
+from .routes import image_ai, images, moodboards, recommendations, tutorials
 from .tutorials.youtube import YouTubeSearch
 
 
@@ -38,3 +38,4 @@ app.include_router(images.router, prefix="/api", tags=["Images and interests"])
 app.include_router(image_ai.router, prefix="/api", tags=["Image understanding"])
 app.include_router(moodboards.router, prefix="/api", tags=["Moodboards"])
 app.include_router(tutorials.router, prefix="/api", tags=["Tutorials"])
+app.include_router(recommendations.router, prefix="/api", tags=["Recommendations"])

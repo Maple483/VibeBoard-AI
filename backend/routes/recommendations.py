@@ -1,0 +1,45 @@
+from time import time
+from typing import Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Query, Response
+from pydantic import BaseModel, Field
+
+from ..database import DEMO_USER, database
+from ..recommendations.catalog import read_embeddings
+from ..recommendations.events import read_history, record_event
+from ..recommendations.ranking import rank_images
+from ..recommendations.settings import DAY, DEFAULTS
+from .images import IMAGE_SELECT, image_data, require_image
+
+router = APIRouter()
+
+
+class Interaction(BaseModel):
+    image_id: int = Field(ge=1, le=2**63 - 1)
+    kind: Literal["impression", "detail_view", "similar_click", "tutorial_click"]
+    event_id: UUID
+
+
+@router.post("/interactions")
+def interaction(event: Interaction):
+    with database() as db:
+        require_image(db, event.image_id)
+        recorded = record_event(db, DEMO_USER, event.image_id, event.kind, str(event.event_id))
+    return {"recorded": recorded}
+
+
+@router.get("/recommendations")
+def recommendations(response: Response, limit: int = Query(20, ge=1, le=100), category: str = Query("", max_length=120)):
+    response.headers["Cache-Control"] = "no-store"
+    now = time()
+    with database() as db:
+        db.execute("BEGIN")
+        images = [image_data(row) for row in db.execute(IMAGE_SELECT + " ORDER BY i.position, i.id", (DEMO_USER,))]
+        interests = {row["category"] for row in db.execute(
+            "SELECT category FROM interests WHERE user_id = ?", (DEMO_USER,)
+        )}
+        embeddings = read_embeddings(db)
+        history = read_history(db, DEMO_USER, now - max(DEFAULTS.history_days, DEFAULTS.seen_days) * DAY, now)
+
+    return rank_images(images, embeddings, history, interests, now, limit, category=category)

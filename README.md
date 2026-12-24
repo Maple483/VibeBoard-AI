@@ -1,6 +1,6 @@
 # VibeBoard AI
 
-VibeBoard AI is a local visual discovery app for artists. Browse references, find visually similar images and related YouTube tutorials, and organize inspiration into moodboards. The demo user’s interests, likes, and boards persist in SQLite.
+VibeBoard AI is a local visual discovery app for artists. Browse references, get adaptive recommendations, find visually similar images and related tutorials, and organize inspiration into moodboards. The demo user’s interests, likes, and boards persist in SQLite.
 
 ## Start the app
 
@@ -102,6 +102,44 @@ For a direct API check, open [the mountain image’s tutorial endpoint](http://1
 - `backend/tutorials/cache.py` keeps a bounded, in-memory cache with six hours of reuse. API failures pause new live requests briefly, and quota failures use a longer cooldown. Video metadata and credentials are absent from SQLite and Git. [YouTube Developer Policies](https://developers.google.com/youtube/terms/developer-policies)
 
 Phase 3 uses existing CLIP tags when available. Generating embeddings is optional for tutorial matching, and the commands above still enable similar images and AI tags. The offline tests also cover tutorial ranking, no-key behavior, cache expiry, invalid IDs, missing results, and YouTube failures.
+
+
+## Adaptive Home feed
+
+Home’s **Recommended for you** feed ranks gallery images using your selected interests and your activity on artwork with CLIP embeddings. Open **Why this?** on a card to see a selected interest or a specific artwork behind the recommendation. Home search and Explore still browse the catalog.
+
+- `backend/routes/recommendations.py` exposes `GET /api/recommendations?limit=20` and `POST /api/interactions`. Recommendations include an explanation and a relevance score. The displayed order also accounts for novelty and diversity.
+- SQLite records impressions, detail views, similar-image clicks, tutorial clicks, likes, unlikes, and saves with the local user ID, image ID, and server timestamp. The migration adds the event table without rewriting existing user data. The first recorded events are actions taken after the upgrade.
+- A tile impression requires at least half of the tile to be visible for 700 ms in the active tab. SQLite suppresses repeat impressions of the same image for 30 minutes. Client click events carry a retry-safe UUID. Likes, unlikes, and saves are recorded only when their existing database operation changes state.
+- The algorithm uses the most recent signal of each kind per image, weighted by event strength and a 21-day half-life. An unlike cancels the previous like. Impressions only mark an image as seen. Each user vector is the normalized, weighted blend of compatible CLIP image embeddings from the last 120 days.
+- The feed blends cosine similarity with selected interests. Interests lead early and when embeddings or usable history are missing. More recent and stronger evidence increases similarity’s share. Re-ranking penalizes near-duplicates and repeated categories. The feed prioritizes images unseen in the last seven days and uses seen images to fill open slots.
+- Tune the values in `backend/recommendations/settings.py`. Saves (5) and likes (3) represent deliberate choices. Similar-image clicks (0.8), tutorial clicks (0.7), and detail views (0.4) give the feed weaker signals to learn from. All interaction data stays in the local SQLite database.
+
+### Demonstrate adaptation
+
+1. Generate the CLIP embeddings with the PowerShell command in the CLIP section above.
+2. Select **Fashion** in Interests. In a fresh demo profile, those images appear first on Home. Open **Why this?** on a card to see the interest explanation.
+3. In **Explore**, find **The forest boardwalk**. Open it, like it, and save it to a moodboard. Close the detail and return to Home.
+4. Look for similar references such as **Into the woods** near the top. Its explanation can now reference the save. If you have an established history, repeat with a few related images for a clearer shift. Images you recently saw may appear later because of the novelty rule.
+
+The [recommendation endpoint](http://127.0.0.1:8000/api/recommendations?limit=20) can help compare the feed before and after.
+
+### Evaluation
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.scripts.evaluate_recommendations --history simulated --k 5 --seed 42
+.\.venv\Scripts\python.exe -m backend.scripts.evaluate_recommendations --history stored --k 5
+```
+
+Each user’s events are split chronologically at 70/30. The models use only training events. All models rank the same candidates, excluding artwork the user saw during training. Held-out likes and saves determine relevance. Recall@K measures how many relevant items appear. NDCG@K also rewards placing relevant items higher. For stored runs the category prior is inferred from training positives because historical interest selections had no timestamp.
+
+| Model | Recall@5 | NDCG@5 |
+| --- | ---: | ---: |
+| Category baseline | 0.0525 | 0.0483 |
+| CLIP similarity baseline | 0.0461 | 0.0363 |
+| Adaptive | 0.0756 | 0.0693 |
+
+These results use 60 simulated histories, synthetic CLIP-shaped vectors, and a fixed 144-image synthetic catalog. The simulation includes shifts in taste and is a reproducible demonstration of the evaluation pipeline. It does not establish real-user gains. Stored mode uses today’s gallery and reports when there is too little eligible history.
 
 ## Tests
 

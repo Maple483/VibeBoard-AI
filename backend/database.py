@@ -61,6 +61,20 @@ def initialize():
                 image_id INTEGER REFERENCES images(id),
                 PRIMARY KEY (moodboard_id, image_id)
             );
+            CREATE TABLE IF NOT EXISTS interaction_events (
+                id INTEGER PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users(id),
+                image_id INTEGER NOT NULL REFERENCES images(id),
+                kind TEXT NOT NULL CHECK (kind IN (
+                    'impression', 'like', 'unlike', 'save', 'detail_view', 'similar_click', 'tutorial_click'
+                )),
+                occurred_at REAL NOT NULL,
+                event_key TEXT,
+                UNIQUE (user_id, event_key)
+            );
+            CREATE INDEX IF NOT EXISTS interaction_history ON interaction_events (user_id, occurred_at);
+            CREATE INDEX IF NOT EXISTS interaction_image_history
+                ON interaction_events (user_id, image_id, kind, occurred_at);
             CREATE TABLE IF NOT EXISTS image_embeddings (
                 image_id INTEGER PRIMARY KEY REFERENCES images(id) ON DELETE CASCADE,
                 model_name TEXT NOT NULL,
