@@ -1,3 +1,15 @@
+.env
+.env.*
+!.env.example
+.hf-cache/
+*.safetensors
+*.pt
+*.pth
+pytorch_model*.bin
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
 node_modules/
 .npm-cache/
 dist/

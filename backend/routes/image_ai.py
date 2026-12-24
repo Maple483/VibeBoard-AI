@@ -14,23 +14,27 @@ ImageId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 MODEL_FILTER = "e.model_name = ? AND e.model_revision = ?"
 
 
+def read_image_detail(db, image_id):
+    db.execute("BEGIN")
+    image = db.execute(IMAGE_SELECT + " WHERE i.id = ?", (DEMO_USER, image_id)).fetchone()
+    if image is None:
+        raise HTTPException(404, "Image not found.")
+    embedding = db.execute(
+        f"SELECT tag_set_id FROM image_embeddings e WHERE e.image_id = ? AND {MODEL_FILTER}",
+        (image_id, MODEL_NAME, MODEL_REVISION),
+    ).fetchone()
+    tags = []
+    if embedding and embedding["tag_set_id"] == TAG_SET_ID:
+        tags = [dict(tag) for tag in db.execute("""
+            SELECT tag, score FROM image_ai_tags WHERE image_id = ? ORDER BY score DESC, tag
+        """, (image_id,))]
+    return {**image_data(image), "ai_tags": tags, "embedding_ready": embedding is not None}
+
+
 @router.get("/{image_id}")
 def image_detail(image_id: ImageId):
     with database() as db:
-        db.execute("BEGIN")
-        image = db.execute(IMAGE_SELECT + " WHERE i.id = ?", (DEMO_USER, image_id)).fetchone()
-        if image is None:
-            raise HTTPException(404, "Image not found.")
-        embedding = db.execute(
-            f"SELECT tag_set_id FROM image_embeddings e WHERE e.image_id = ? AND {MODEL_FILTER}",
-            (image_id, MODEL_NAME, MODEL_REVISION),
-        ).fetchone()
-        tags = []
-        if embedding and embedding["tag_set_id"] == TAG_SET_ID:
-            tags = [dict(tag) for tag in db.execute("""
-                SELECT tag, score FROM image_ai_tags WHERE image_id = ? ORDER BY score DESC, tag
-            """, (image_id,))]
-    return {**image_data(image), "ai_tags": tags, "embedding_ready": embedding is not None}
+        return read_image_detail(db, image_id)
 
 
 @router.get("/{image_id}/similar")

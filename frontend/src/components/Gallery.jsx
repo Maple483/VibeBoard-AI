@@ -1,10 +1,10 @@
 import React, { useState } from 'react'
 import { Bookmark, Heart, ImageOff, X } from 'lucide-react'
 
-export function Photo({ src, alt, className = '', eager = false }) {
+export function Photo({ src, alt, className = '', eager = false, referrerPolicy }) {
   const [failed, setFailed] = useState(false)
   return src && !failed
-    ? <img className={className} src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} />
+    ? <img className={className} src={src} alt={alt} referrerPolicy={referrerPolicy} loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} />
     : <div className={'photo-fallback ' + className} role="img" aria-label={alt || 'No cover image'}>
         <ImageOff size={24} />
       </div>

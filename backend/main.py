@@ -1,18 +1,40 @@
-from contextlib import asynccontextmanager
+import asyncio
+import os
+from contextlib import asynccontextmanager, suppress
+from pathlib import Path
 
+from dotenv import load_dotenv
 from fastapi import FastAPI
 
 from .database import initialize
-from .routes import image_ai, images, moodboards
+from .routes import image_ai, images, moodboards, tutorials
+from .tutorials.youtube import YouTubeSearch
+
+
+async def prune_tutorial_cache(search):
+    while True:
+        await asyncio.sleep(60 * 60)
+        await asyncio.to_thread(search.cache.prune)
 
 
 @asynccontextmanager
 async def lifespan(app):
     initialize()
-    yield
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+    search = YouTubeSearch(os.getenv("YOUTUBE_API_KEY"))
+    app.state.youtube_search = search
+    cleanup = asyncio.create_task(prune_tutorial_cache(search)) if search.configured else None
+    try:
+        yield
+    finally:
+        if cleanup:
+            cleanup.cancel()
+            with suppress(asyncio.CancelledError):
+                await cleanup
 
 
 app = FastAPI(title="VibeBoard AI", lifespan=lifespan)
 app.include_router(images.router, prefix="/api", tags=["Images and interests"])
 app.include_router(image_ai.router, prefix="/api", tags=["Image understanding"])
 app.include_router(moodboards.router, prefix="/api", tags=["Moodboards"])
+app.include_router(tutorials.router, prefix="/api", tags=["Tutorials"])

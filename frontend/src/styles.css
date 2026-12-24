@@ -168,7 +168,7 @@ body:has(.image-dialog[open]) { overflow: hidden; }
 .image-dialog-body { padding: 0 22px 22px; }
 .image-detail { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: clamp(17px, 3vw, 32px); }
 .detail-preview {
-  display: grid; place-items: center; min-height: 255px; overflow: hidden;
+  display: grid; place-items: center; align-self: start; min-height: 255px; overflow: hidden;
   background: #eaeee5; border-radius: 13px;
 }
 .detail-preview img { width: 100%; height: min(48dvh, 480px); min-height: 255px; object-fit: contain; }
@@ -202,4 +202,30 @@ body:has(.image-dialog[open]) { overflow: hidden; }
   .detail-preview { min-height: 200px; }
   .detail-preview img { height: 34dvh; min-height: 200px; }
   .similar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}
+
+.detail-side { min-width: 0; }
+.related-tutorials { margin-top: 19px; padding-top: 15px; border-top: 1px solid var(--line); }
+.related-tutorials > h2 { font-size: 20px; font-weight: 725; letter-spacing: -.025em; margin-bottom: 7px; }
+.tutorial-source, .tutorial-channel, .tutorial-privacy, .tutorial-consent { color: var(--muted); font-size: 12px; }
+.tutorial-source { margin-bottom: 8px; }
+.tutorial-list { display: grid; gap: 8px; }
+.tutorial-card {
+  display: grid; grid-template-columns: minmax(76px, .56fr) minmax(0, 1.44fr); align-items: start;
+  gap: 10px; padding: 8px; border: 1px solid var(--line); background: white; border-radius: 10px;
+}
+.tutorial-thumbnail { aspect-ratio: 16 / 9; overflow: hidden; border-radius: 6px; background: #e6ece0; }
+.tutorial-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
+.tutorial-copy h3 { font-size: 13px; font-weight: 680; line-height: 1.3; overflow-wrap: anywhere; }
+.tutorial-channel { margin: 3px 0; overflow-wrap: anywhere; }
+.tutorial-match { color: #465440; font-size: 12px; line-height: 1.4; margin: 4px 0; }
+.tutorial-match strong { font-weight: 680; }
+.tutorial-link { display: inline-flex; align-items: center; gap: 5px; padding: 3px 4px; font-size: 12px; font-weight: 700; color: #374c2d; }
+.tutorial-link:hover, .tutorial-privacy a, .tutorial-privacy button, .tutorial-consent a { text-decoration: underline; }
+.tutorial-privacy { display: flex; flex-wrap: wrap; gap: 6px 13px; margin-top: 8px; }
+.tutorial-consent { display: grid; justify-items: start; gap: 8px; padding: 10px; border-radius: 9px; background: #eef1e8; }
+.related-tutorials .state { padding: 15px 8px; font-size: 13px; }
+
+@media (min-width: 661px) {
+  .detail-preview { position: sticky; top: 52px; }
 }

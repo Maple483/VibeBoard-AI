@@ -1,37 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { Bookmark, Heart, Sparkles, X } from 'lucide-react'
 import { api } from '../services/api'
 import { Photo } from './Gallery'
 import State from './State'
-
-function useImageResource(imageId, load, revision = 0) {
-  const [response, setResponse] = useState(null)
-  const [attempt, setAttempt] = useState(0)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    load(imageId, controller.signal).then(value => {
-      if (!controller.signal.aborted) setResponse({ imageId, value, error: '' })
-    }).catch(error => {
-      if (!controller.signal.aborted) setResponse({ imageId, value: null, error: error.message })
-    })
-    return () => controller.abort()
-  }, [imageId, load, attempt, revision])
-
-  function retry() {
-    setResponse(null)
-    setAttempt(value => value + 1)
-  }
-
-  function update(changes) {
-    setResponse(previous => previous?.imageId === imageId && previous.value
-      ? { ...previous, value: { ...previous.value, ...changes } }
-      : previous)
-  }
-
-  const current = response?.imageId === imageId ? response : null
-  return { value: current?.value, error: current?.error, retry, update }
-}
+import RelatedTutorials from './RelatedTutorials'
+import useImageResource from '../hooks/useImageResource'
 
 export default function ImageDetail({ imageId, close, open, onLike, onSave, busy, actionError, revision, notice }) {
   const modal = useRef(null)
@@ -71,26 +44,29 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
             <div className="detail-preview">
               <Photo key={image.id} src={image.url} alt={image.title} eager />
             </div>
-            <div className="detail-info">
-              <p className="detail-category">{image.category} <span>·</span> {image.medium}</p>
-              <h1>{image.title}</h1>
-              <a className="detail-credit" href={image.source_url} target="_blank" rel="noreferrer">{image.attribution}</a>
-              <div className="detail-actions">
-                <button type="button" className={'subtle-button ' + (image.liked ? 'detail-liked' : '')}
-                  aria-pressed={image.liked} disabled={busy !== null} onClick={like}>
-                  <Heart size={17} fill={image.liked ? 'currentColor' : 'none'} />
-                  {image.liked ? 'Unlike' : 'Like'}
-                </button>
-                <button type="button" className="primary" onClick={() => onSave(image)}>
-                  <Bookmark size={17} /> Save to moodboard
-                </button>
+            <div className="detail-side">
+              <div className="detail-info">
+                <p className="detail-category">{image.category} <span>·</span> {image.medium}</p>
+                <h1>{image.title}</h1>
+                <a className="detail-credit" href={image.source_url} target="_blank" rel="noreferrer">{image.attribution}</a>
+                <div className="detail-actions">
+                  <button type="button" className={'subtle-button ' + (image.liked ? 'detail-liked' : '')}
+                    aria-pressed={image.liked} disabled={busy !== null} onClick={like}>
+                    <Heart size={17} fill={image.liked ? 'currentColor' : 'none'} />
+                    {image.liked ? 'Unlike' : 'Like'}
+                  </button>
+                  <button type="button" className="primary" onClick={() => onSave(image)}>
+                    <Bookmark size={17} /> Save to moodboard
+                  </button>
+                </div>
+                {actionError && <p role="alert" className="error">{actionError}</p>}
+                <div className="detail-tags">
+                  <h2><Sparkles size={17} /> AI-generated tags</h2>
+                  {image.ai_tags.length ? <ul>{image.ai_tags.map(item =>
+                    <li key={item.tag}>{item.tag}</li>)}</ul> : <p className="muted">No AI tags are available for this image yet.</p>}
+                </div>
               </div>
-              {actionError && <p role="alert" className="error">{actionError}</p>}
-              <div className="detail-tags">
-                <h2><Sparkles size={17} /> AI-generated tags</h2>
-                {image.ai_tags.length ? <ul>{image.ai_tags.map(item =>
-                  <li key={item.tag}>{item.tag}</li>)}</ul> : <p className="muted">No AI tags are available for this image yet.</p>}
-              </div>
+              <RelatedTutorials imageId={image.id} />
             </div>
           </div>
           <section className="detail-similar" aria-labelledby="similar-heading">
