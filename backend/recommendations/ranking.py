@@ -69,7 +69,9 @@ def why(image, interest, preference, embeddings, catalog, settings):
     return "Included to give you more of the gallery to explore."
 
 
-def rank_images(images, embeddings, events, interests, now, limit, *, category="", settings=DEFAULTS):
+def rank_images(images, embeddings, events, interests, now, limit, *,
+                category="", settings=DEFAULTS, learned_scores=None, learned_source=None):
+    learned_scores = learned_scores or {}
     catalog = {image["id"]: image for image in images}
     preference = build_preference(events, embeddings, now, settings)
     share = settings.behavior_share * min(1.0, preference.strength / settings.full_signal_weight) if preference else 0
@@ -82,6 +84,8 @@ def rank_images(images, embeddings, events, interests, now, limit, *, category="
         interest = image["category"] in interests
         similarity = max(0.0, float(embeddings[image_id] @ preference.vector)) if preference and image_id in embeddings else 0
         scores[image_id] = (1 - share) * interest + share * similarity
+        if image_id in learned_scores:
+            scores[image_id] = (1 + learned_scores[image_id]) / 2
 
     # A recently seen image can fill an open slot in a small gallery or category.
     fresh = [image for image in candidates if image["id"] not in seen]
@@ -89,7 +93,11 @@ def rank_images(images, embeddings, events, interests, now, limit, *, category="
     results = []
     categories = Counter()
     selected_vectors = []
-    for pool in (fresh, repeated):
+    pools = (fresh, repeated)
+    if learned_scores:
+        pools = tuple([image for image in pool if (image["id"] in learned_scores) == learned]
+                      for pool in pools for learned in (True, False))
+    for pool in pools:
         while pool and len(results) < limit:
             best_index = 0
             best_score = -float("inf")
@@ -108,9 +116,16 @@ def rank_images(images, embeddings, events, interests, now, limit, *, category="
             categories[image["category"]] += 1
             if image["id"] in embeddings:
                 selected_vectors.append(embeddings[image["id"]])
+            learned = image["id"] in learned_scores
+            reason = (
+                "The two-tower model ranked this artwork using your interests and recent activity."
+                if learned else why(image, image["category"] in interests, preference, embeddings, catalog, settings)
+            )
             results.append({
                 **image,
                 "recommendation_score": round(scores[image["id"]], 6),
-                "recommendation_reason": why(image, image["category"] in interests, preference, embeddings, catalog, settings),
+                "recommendation_reason": reason,
+                "recommendation_mode": "learned" if learned else "adaptive",
+                "recommendation_training_source": learned_source if learned else None,
             })
     return results

@@ -9,6 +9,8 @@ from fastapi import FastAPI
 from .database import initialize
 from .routes import image_ai, images, moodboards, recommendations, tutorials
 from .tutorials.youtube import YouTubeSearch
+from .two_tower.features import DEFAULT_CHECKPOINT
+from .two_tower.serving import LearnedRecommender
 
 
 async def prune_tutorial_cache(search):
@@ -23,6 +25,7 @@ async def lifespan(app):
     load_dotenv(Path(__file__).resolve().parents[1] / ".env")
     search = YouTubeSearch(os.getenv("YOUTUBE_API_KEY"))
     app.state.youtube_search = search
+    app.state.learned_recommender = LearnedRecommender(os.getenv("VIBEBOARD_MODEL_PATH") or DEFAULT_CHECKPOINT)
     cleanup = asyncio.create_task(prune_tutorial_cache(search)) if search.configured else None
     try:
         yield

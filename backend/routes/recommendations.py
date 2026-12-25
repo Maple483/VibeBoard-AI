@@ -2,7 +2,7 @@ from time import time
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from ..database import DEMO_USER, database
@@ -30,7 +30,8 @@ def interaction(event: Interaction):
 
 
 @router.get("/recommendations")
-def recommendations(response: Response, limit: int = Query(20, ge=1, le=100), category: str = Query("", max_length=120)):
+def recommendations(request: Request, response: Response, limit: int = Query(20, ge=1, le=100),
+                    category: str = Query("", max_length=120)):
     response.headers["Cache-Control"] = "no-store"
     now = time()
     with database() as db:
@@ -42,4 +43,7 @@ def recommendations(response: Response, limit: int = Query(20, ge=1, le=100), ca
         embeddings = read_embeddings(db)
         history = read_history(db, DEMO_USER, now - max(DEFAULTS.history_days, DEFAULTS.seen_days) * DAY, now)
 
-    return rank_images(images, embeddings, history, interests, now, limit, category=category)
+    candidates = [image for image in images if not category or image["category"] == category]
+    scores, source = request.app.state.learned_recommender.score(candidates, embeddings, history, interests, now)
+    return rank_images(images, embeddings, history, interests, now, limit, category=category,
+                       learned_scores=scores, learned_source=source)

@@ -141,9 +141,61 @@ Each user’s events are split chronologically at 70/30. The models use only tra
 
 These results use 60 simulated histories, synthetic CLIP-shaped vectors, and a fixed 144-image synthetic catalog. The simulation includes shifts in taste and is a reproducible demonstration of the evaluation pipeline. It does not establish real-user gains. Stored mode uses today’s gallery and reports when there is too little eligible history.
 
+
+## Two-tower recommendations
+
+```mermaid
+flowchart LR
+    H["Interests · liked and saved images · recent events"] --> U["User tower · small MLP"]
+    I["512-dimensional CLIP vector · category · medium"] --> A["Image tower · small MLP"]
+    U --> X["Normalized 32-dimensional vectors"]
+    A --> X
+    X --> D["Dot product · novelty and diversity re-ranking"]
+    D --> F["Home · Learned recommendations"]
+    B["Phase 4 adaptive ranker"] --> F
+```
+
+The user tower summarizes watched or clicked references, likes, and saves using recent weighted CLIP features and separate liked and saved averages. The feature vector also includes interest indicators and activity counts. There is no user-ID embedding, so the same model can serve a new user once they have liked or saved two distinct embedded artworks in the recent history window. The image tower uses CLIP, category, and medium. The learned score is a normalized-vector dot product scaled into the feed’s score range.
+
+The FastAPI process loads a compatible checkpoint lazily on CPU. It retains the adaptive feed when PyTorch, a checkpoint, compatible embeddings, or sufficient positive history are unavailable. Images without learned scores can fill open slots through the adaptive ranker. The checkpoint contains weights, architecture and feature versions, CLIP model and revision, and training configuration. Use only checkpoints you trust. [PyTorch loading documentation](https://docs.pytorch.org/docs/stable/generated/torch.load.html)
+
+### Train and evaluate on Windows
+
+From the repository root, create a virtual environment if needed, install the CPU dependencies, and generate the gallery embeddings:
+
+```powershell
+if (-not (Test-Path .\.venv\Scripts\python.exe)) { python -m venv .venv }
+.\.venv\Scripts\python.exe -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.6,<3"
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements-clip.txt
+.\.venv\Scripts\python.exe -m backend.scripts.generate_embeddings
+.\.venv\Scripts\python.exe -m backend.scripts.train_two_tower --history simulated --seed 42
+.\.venv\Scripts\python.exe -m backend.scripts.evaluate_two_tower --k 5
+```
+
+The default output is `models/vibeboard-two-tower.pt`. For stored training, use `--history stored`. Training needs at least 10 compatible gallery embeddings, enough users or interactions across distinct timestamps, and at least eight usable training and two validation examples. One demo user can supply those examples over time. These minimums are enough to run the pipeline. Reliable evaluation requires substantially more independent interaction histories.
+
+- The split places older events in training, the next period in validation, and the newest period in testing, approximately 70/15/15. The target artwork and all equal-time or future actions are removed from each training and validation feature snapshot. Historical interests are inferred from past positives in stored training because saved interests have no change timestamps.
+- Likes and saves provide positives. Each target is paired with distinct, randomly sampled candidates the user has not previously interacted with. These are unknown preferences. The sampler uses history available at the target time. Adam optimizes sampled softmax cross-entropy. Early stopping restores the checkpoint with the lowest validation loss.
+- All four models rank the same compatible catalog candidates for each test user, excluding images observed before the test cutoff. Every eligible user has unseen held-out positives. Hit Rate@K measures the share of cases with at least one hit. The evaluator checks the catalog and history fingerprint against the checkpoint before reporting results.
+
+| Model | Recall@5 | NDCG@5 | Hit Rate@5 |
+| --- | ---: | ---: | ---: |
+| Category baseline | 0.4106 | 0.3287 | 0.7430 |
+| CLIP baseline | 0.4115 | 0.3382 | 0.7318 |
+| Phase 4 adaptive | 0.4460 | 0.3697 | 0.7989 |
+| Phase 5 two-tower | 0.3734 | 0.3265 | 0.6872 |
+
+This run used 36 real CLIP vectors and **180 simulated users** with 3,600 events. It produced 1,697 training examples and 452 validation examples, stopped on epoch 9, restored epoch 4, and evaluated 179 eligible test users. Phase 4 scored higher on all three metrics in this run. The synthetic history and fixed catalog demonstrate the pipeline and do not estimate performance for real users or reconstruct historical artwork availability.
+
+### Verify in the browser
+
+Start the backend and frontend using the PowerShell commands under **Start the app**. With the trained checkpoint at its default location, like or save two distinct embedded artworks, such as **The forest boardwalk** and **Somewhere in the mountains**. Return to Home and look for **Learned recommendations**. A checkpoint trained on simulated histories also shows **Demo model**. Open **Why this?** on a learned card. A profile with insufficient positive history shows **Adaptive baseline**.
+
+To select a different checkpoint, set `VIBEBOARD_MODEL_PATH` in the backend terminal or the root `.env` before starting FastAPI. Run `evaluate_two_tower --checkpoint <path> --k 5` with the same database snapshot used for training when evaluating a custom path.
+
 ## Tests
 
-The backend tests use temporary databases and mocked CLIP outputs. Once the test dependencies are installed, they run offline without PyTorch or model weights.
+The backend tests use temporary databases and mocked CLIP outputs. Install the CPU PyTorch dependencies above to run the tower and checkpoint tests. The rest of the suite runs offline with the base test dependencies.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r backend/requirements-test.txt

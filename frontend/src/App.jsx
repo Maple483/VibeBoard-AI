@@ -55,6 +55,7 @@ function App() {
   const categoryList = profile?.available
   const resourceKey = JSON.stringify([page, query, category, profile?.selected])
   const current = resource.key === resourceKey ? resource : { value: null, error: '' }
+  const learned = recommending && current.value?.find(image => image.recommendation_mode === 'learned')
 
   useEffect(() => {
     let active = true
@@ -229,7 +230,12 @@ function App() {
         </section>}
         <div className="section-heading">
           <div><h2>{searching ? 'Search results' : section === 'home' ? 'Recommended for you' : 'Explore the gallery'}</h2>
-            <p>{searching ? 'Results for “' + query.trim() + '”' : section === 'home' ? 'Shaped by your interests and what you explore.' : 'Find something worth saving.'}</p></div>
+            <p>{searching ? 'Results for “' + query.trim() + '”' : section === 'home' ? 'Shaped by your interests and what you explore.' : 'Find something worth saving.'}</p>
+            {recommending && current.value?.length > 0 && <span className="feed-mode" role="status">
+              {learned ? 'Learned recommendations' : 'Adaptive baseline'}
+              {learned?.recommendation_training_source === 'simulated' && ' · Demo model'}
+            </span>}
+          </div>
           {!searching && section === 'home' && <button className="subtle-button" type="button" onClick={() => changePage('interests')}>
             <SlidersHorizontal size={16} /> Edit interests
           </button>}
