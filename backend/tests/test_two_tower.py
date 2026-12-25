@@ -14,7 +14,8 @@ from backend.main import app
 from backend.recommendations.events import Event
 from backend.two_tower.dataset import Dataset, build_examples, history_before, sample_negatives, split_boundaries
 from backend.two_tower.evaluation import held_out_cases
-from backend.two_tower.features import FeatureSpec, image_features, user_features
+from backend.two_tower.features import FeatureSpec, catalog_signature, image_features, user_features
+from backend.recommendations.catalog import read_embeddings
 
 HAS_TORCH = importlib.util.find_spec("torch") is not None
 
@@ -115,16 +116,26 @@ class FeedTests(unittest.TestCase):
         from backend.two_tower.model import TwoTower, save_checkpoint
 
         spec = FeatureSpec(("Nature",), ("Photography",))
-        save_checkpoint(self.model_path, TwoTower(spec), {"source": "simulated"})
+        model = TwoTower(spec)
         with TestClient(app) as client:
             self.assertEqual(client.get("/api/recommendations?limit=1").json()[0]["recommendation_mode"], "adaptive")
             self.warm_profile(client)
+            with database.database() as db:
+                catalog = [dict(row) for row in db.execute("SELECT id, category, medium FROM images")]
+                signature = catalog_signature(catalog, read_embeddings(db))
+            save_checkpoint(self.model_path, model, {"source": "simulated", "catalog_signature": signature})
             cards = client.get("/api/recommendations?limit=5").json()
             self.assertEqual(cards[0]["id"], 167698)
             self.assertEqual(cards[0]["recommendation_mode"], "learned")
             self.assertEqual(cards[0]["recommendation_training_source"], "simulated")
             self.assertIn("two-tower model", cards[0]["recommendation_reason"])
             self.assertTrue(any(card["recommendation_mode"] == "adaptive" for card in cards))
+            with database.database() as db:
+                db.execute("INSERT INTO image_embeddings VALUES (?, ?, ?, 'fixture', ?, ?)",
+                           (1252890, MODEL_NAME, MODEL_REVISION, TAG_SET_ID, basis(4).tobytes()))
+            with self.assertLogs("backend.two_tower.serving", level="WARNING"):
+                cards = client.get("/api/recommendations?limit=5").json()
+            self.assertEqual({card["recommendation_mode"] for card in cards}, {"adaptive"})
             payload = torch.load(self.model_path, weights_only=True)
             payload["clip_revision"] = "not-the-current-clip-checkpoint"
             torch.save(payload, self.model_path)

@@ -28,6 +28,7 @@ export const api = {
   similar: (id, signal) => request('/images/' + id + '/similar?limit=6', 'GET', undefined, signal),
   tutorials: (id, signal) => request('/images/' + id + '/tutorials', 'GET', undefined, signal),
   like: (id, liked) => request('/images/' + id + '/like', liked ? 'DELETE' : 'PUT'),
+  likes: signal => request('/likes', 'GET', undefined, signal),
   boards: () => request('/moodboards'),
   create: name => request('/moodboards', 'POST', { name }),
   board: (id, signal) => request('/moodboards/' + id, 'GET', undefined, signal),

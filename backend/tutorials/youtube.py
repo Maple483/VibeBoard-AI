@@ -57,7 +57,7 @@ def _video(item):
                       if thumbs.get(size, {}).get("url", "").startswith("https://i.ytimg.com/")), None)
     if not thumbnail:
         return None
-    return Video(item["id"], title, channel, thumbnail)
+    return Video(item["id"], title, channel, thumbnail, snippet.get("description") or "")
 
 
 class YouTubeSearch:
@@ -93,10 +93,10 @@ class YouTubeSearch:
                 return ()
             details = self.fetch("videos", {
                 "part": "snippet,status", "id": ",".join(ids),
-                "fields": "items(id,snippet(title,channelTitle,thumbnails,liveBroadcastContent),status(privacyStatus,uploadStatus))",
+                "fields": "items(id,snippet(title,channelTitle,description,thumbnails,liveBroadcastContent),status(privacyStatus,uploadStatus))",
             }, self.api_key)
             by_id = {row["id"]: _video(row) for row in details if row.get("id") in ids}
-            return tuple(by_id[video_id] for video_id in ids if by_id.get(video_id))[:3]
+            return tuple(by_id[video_id] for video_id in ids if by_id.get(video_id))
         except (YouTubeUnavailable, AttributeError, KeyError, TypeError) as error:
             cooldown = error.cooldown if isinstance(error, YouTubeUnavailable) else 60
             self.retry_after = self.clock() + cooldown

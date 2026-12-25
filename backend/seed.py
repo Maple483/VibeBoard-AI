@@ -1,7 +1,8 @@
 import json
 from pathlib import Path
 
-CATEGORIES = ("Fashion", "Space", "Nature", "Cyberpunk", "Luxury Interiors", "Cozy Cafés")
+CATEGORIES = ("Fashion", "Space", "Nature", "Cyberpunk", "Luxury Interiors", "Cozy Cafés",
+              "Portraits", "Still Life", "Architecture", "Fine Art")
 
 
 def seed_images(db):
@@ -14,16 +15,21 @@ def seed_images(db):
                 "id": photo_id, "title": title, "category": category, "medium": "Photography",
                 "url": f"/photos/{photo_id}.jpg", "attribution": "Pexels",
                 "source_url": f"https://www.pexels.com/photo/{photo_id}/",
+                "original_url": f"https://images.pexels.com/photos/{photo_id}/pexels-photo-{photo_id}.jpeg",
+                "license": "Pexels License",
             }
         rows.append((
             entry["id"], entry["title"], entry["category"], entry["url"], entry["attribution"],
             entry["source_url"], (0, 1, 2, 0, 2, 1, 1)[index % 7], index, entry["medium"],
+            entry.get("artist", ""), entry.get("original_url", ""), entry.get("license", ""),
         ))
     db.executemany("""
-        INSERT INTO images (id, title, category, url, attribution, source_url, shape, position, medium)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO images (id, title, category, url, attribution, source_url, shape, position,
+                            medium, artist, original_url, license)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
             title = excluded.title, category = excluded.category, url = excluded.url,
             attribution = excluded.attribution, source_url = excluded.source_url,
-            shape = excluded.shape, position = excluded.position, medium = excluded.medium
+            shape = excluded.shape, position = excluded.position, medium = excluded.medium,
+            artist = excluded.artist, original_url = excluded.original_url, license = excluded.license
     """, rows)

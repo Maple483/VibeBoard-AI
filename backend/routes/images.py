@@ -32,7 +32,16 @@ def images(q: str = Query("", max_length=120), category: str = "", personalized:
             ) ORDER BY i.position
         """, (DEMO_USER, category, category, personalized, DEMO_USER, DEMO_USER)).fetchall()
     return [image_data(row) for row in rows
-            if any(query in row[field].casefold() for field in ("title", "category", "medium"))]
+            if any(query in row[field].casefold() for field in ("title", "category", "medium", "artist"))]
+
+
+@router.get("/likes")
+def liked_images():
+    with database() as db:
+        rows = db.execute(IMAGE_SELECT + """
+            JOIN likes l ON l.image_id = i.id WHERE l.user_id = ? ORDER BY l.rowid DESC
+        """, (DEMO_USER, DEMO_USER))
+        return [image_data(row) for row in rows]
 
 
 @router.get("/interests")
@@ -42,7 +51,11 @@ def get_interests():
             "SELECT category FROM interests WHERE user_id = ?", (DEMO_USER,)
         )}
         user = db.execute("SELECT onboarded FROM users WHERE id = ?", (DEMO_USER,)).fetchone()
-    return {"available": CATEGORIES, "selected": [c for c in CATEGORIES if c in selected],
+        covers = {}
+        for row in db.execute("SELECT category, url FROM images ORDER BY position, id"):
+            covers.setdefault(row["category"], row["url"])
+    return {"available": [c for c in CATEGORIES if c in covers or c in selected],
+            "selected": [c for c in CATEGORIES if c in selected], "covers": covers,
             "onboarded": bool(user["onboarded"])}
 
 

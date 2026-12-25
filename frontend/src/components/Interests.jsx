@@ -29,7 +29,7 @@ export default function Interests({ profile, onSave }) {
         const active = selected.includes(category)
         return <button type="button" key={category} className={'interest-tile ' + (active ? 'selected' : '')}
           aria-pressed={active} onClick={() => setSelected(active ? selected.filter(item => item !== category) : [...selected, category])}>
-          <Photo src={'/photos/' + covers[category] + '.jpg'} alt="" />
+          <Photo src={covers[category] ? '/photos/' + covers[category] + '.jpg' : profile.covers?.[category]} alt="" />
           <span className="tile-label">{category}</span>
           <span className="tile-check">{active && <Check size={16} />}</span>
         </button>

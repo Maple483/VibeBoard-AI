@@ -9,7 +9,7 @@ from torch.nn import functional as F
 from ..image_ai.settings import EMBEDDING_DIM, MODEL_NAME, MODEL_REVISION
 from .features import FEATURE_VERSION, FeatureSpec
 
-MODEL_FORMAT = 1
+MODEL_FORMAT = 2
 
 
 class TwoTower(nn.Module):

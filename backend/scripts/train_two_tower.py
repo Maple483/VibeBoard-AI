@@ -10,7 +10,7 @@ def train(data, args):
     from torch.nn import functional as F
 
     from ..two_tower.dataset import build_examples, split_boundaries
-    from ..two_tower.features import FeatureSpec, image_features
+    from ..two_tower.features import FeatureSpec, catalog_signature, image_features
     from ..two_tower.model import TwoTower
 
     torch.manual_seed(args.seed)
@@ -70,6 +70,7 @@ def train(data, args):
         "negatives": args.negatives, "validation_at": validation_at, "test_at": test_at,
         "train_examples": len(train_users), "validation_examples": len(val_users),
         "best_epoch": best_epoch, "validation_loss": best_loss, "dataset_signature": data.signature,
+        "catalog_signature": catalog_signature(data.images, data.embeddings),
         "temperature": temperature, "learning_rate": 0.001, "batch_size": args.batch_size,
         "epochs": args.epochs, "patience": args.patience,
     }

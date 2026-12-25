@@ -49,7 +49,7 @@ The command processes the local gallery and stores 512-dimensional unit vectors,
 1. Open the site, choose interests if prompted, and click an image in the feed or in a moodboard.
 2. Review the larger preview and AI-generated tags. Select a similar image to open its detail. Likes and moodboard saves work from the detail view.
 3. To inspect ranking scores, open [the sample similarity endpoint](http://127.0.0.1:8000/api/images/775201/similar?limit=6). It returns up to six other images by cosine similarity. An existing image without an embedding returns an empty list. Its detail view remains available.
-4. Use Explore to browse all categories. Search accepts titles, categories, and media. Use Interests to edit the Home feed.
+4. Use Explore to browse all categories. Search accepts titles, artists, categories, and media. Use Interests to edit the Home feed.
 
 AI tags are suggestions from a controlled list of prompts. Their cosine scores are similarity measurements.
 
@@ -106,7 +106,7 @@ Phase 3 uses existing CLIP tags when available. Generating embeddings is optiona
 
 ## Adaptive Home feed
 
-Home’s **Recommended for you** feed ranks gallery images using your selected interests and your activity on artwork with CLIP embeddings. Open **Why this?** on a card to see a selected interest or a specific artwork behind the recommendation. Home search and Explore still browse the catalog.
+Home’s **Recommended for you** feed ranks gallery images using your selected interests and your activity on artwork with CLIP embeddings. The recommendations API includes an explanation for each ranked artwork. Home search and Explore still browse the catalog.
 
 - `backend/routes/recommendations.py` exposes `GET /api/recommendations?limit=20` and `POST /api/interactions`. Recommendations include an explanation and a relevance score. The displayed order also accounts for novelty and diversity.
 - SQLite records impressions, detail views, similar-image clicks, tutorial clicks, likes, unlikes, and saves with the local user ID, image ID, and server timestamp. The migration adds the event table without rewriting existing user data. The first recorded events are actions taken after the upgrade.
@@ -118,7 +118,7 @@ Home’s **Recommended for you** feed ranks gallery images using your selected i
 ### Demonstrate adaptation
 
 1. Generate the CLIP embeddings with the PowerShell command in the CLIP section above.
-2. Select **Fashion** in Interests. In a fresh demo profile, those images appear first on Home. Open **Why this?** on a card to see the interest explanation.
+2. Select **Fashion** in Interests. In a fresh demo profile, those images appear first on Home. The recommendation API includes the interest explanation.
 3. In **Explore**, find **The forest boardwalk**. Open it, like it, and save it to a moodboard. Close the detail and return to Home.
 4. Look for similar references such as **Into the woods** near the top. Its explanation can now reference the save. If you have an established history, repeat with a few related images for a clearer shift. Images you recently saw may appear later because of the novelty rule.
 
@@ -189,9 +189,72 @@ This run used 36 real CLIP vectors and **180 simulated users** with 3,600 events
 
 ### Verify in the browser
 
-Start the backend and frontend using the PowerShell commands under **Start the app**. With the trained checkpoint at its default location, like or save two distinct embedded artworks, such as **The forest boardwalk** and **Somewhere in the mountains**. Return to Home and look for **Learned recommendations**. A checkpoint trained on simulated histories also shows **Demo model**. Open **Why this?** on a learned card. A profile with insufficient positive history shows **Adaptive baseline**.
+Start the backend and frontend using the PowerShell commands under **Start the app**. With the trained checkpoint at its default location, like or save two distinct embedded artworks, such as **The forest boardwalk** and **Somewhere in the mountains**. Return to Home and look for **Learned recommendations**. A checkpoint trained on simulated histories also shows **Demo model**. The recommendations API includes the ranking mode for each card. A profile with insufficient positive history shows **Adaptive baseline**.
 
 To select a different checkpoint, set `VIBEBOARD_MODEL_PATH` in the backend terminal or the root `.env` before starting FastAPI. Run `evaluate_two_tower --checkpoint <path> --k 5` with the same database snapshot used for training when evaluating a custom path.
+
+
+## Museum artwork, image viewer, and Likes
+
+Open an artwork to see the full image on the left and scroll through artwork information, tutorials, and similar images on the right. On phones those panels stack vertically. Click the large artwork to open the viewer and use its zoom controls. Close it with **Escape** or the close button. The viewer requests the original image and uses the local preview if the original is unavailable.
+
+**Liked images** uses the existing SQLite likes. Open, save, or unlike a card there. Home still ranks adaptively, and the recommendations endpoint returns scores and explanations for debugging.
+
+Tutorial search uses the subject, medium, style, and technique from artwork metadata and CLIP suggestions. The full search phrase is the cache key. Live results retain YouTube's relative order after relevance filtering. Curated results prioritize precise subject and medium matches. Each list contains up to three distinct relevant videos.
+
+### Import a starter gallery on Windows
+
+From the repository root, with the virtual environment and image dependencies installed:
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.scripts.import_artworks --source met --limit 200 --embed
+```
+
+Or use the Art Institute of Chicago adapter:
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.scripts.import_artworks --source aic --limit 200 --embed
+```
+
+For the Cleveland Museum of Art catalog:
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.scripts.import_artworks --source cma --limit 79 --embed
+```
+
+For a mixed starter gallery, run the Met command with `--limit 121` and the Cleveland command above. Each limit applies to its own museum.
+
+The importer verifies each record's public-domain flag before downloading and stores the artist, medium, category, museum page, and CC0 designation. It paces requests, backs off on quota and transient errors, skips unavailable images, and caps local previews at 1,000 pixels on the longer edge. The Met adapter uses the paginated v1.1 endpoint. [Met Collection API](https://metmuseum.github.io/) · [Art Institute API](https://api.artic.edu/docs/) · [Cleveland Open Access API](https://openaccess-api.clevelandart.org/)
+
+Re-run the same command to resume. The limit is the total number from that museum stored in the current database. Add `--query "portrait"` to use a single subject. The importer skips known museum IDs and duplicate image hashes. Keep `frontend/public/photos/imported/` with the SQLite database when moving the local catalog. Git ignores both.
+
+Generate or update museum embeddings independently:
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.scripts.generate_embeddings --source met
+```
+
+Use `--source aic` for Chicago artwork or `--source cma` for Cleveland artwork. Omit `--source` to check the whole gallery. Unchanged images with current vectors are skipped.
+
+### Model compatibility after import
+
+CLIP similarity and Phase 4 use the new artwork as soon as its vectors are ready. Phase 5 checks the embedded gallery fingerprint, including image IDs, categories, media, and vectors. Older checkpoint formats and a fingerprint mismatch activate **Adaptive baseline**. Retrain after changing the embedded catalog or its feature metadata:
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.scripts.train_two_tower --history simulated --seed 42
+.\.venv\Scripts\python.exe -m backend.scripts.evaluate_two_tower --k 5
+```
+
+Use `--history stored` when sufficient local interaction data exists. The 36-image benchmark above describes the original catalog. The 236-image benchmark below uses 180 new simulated histories on the expanded catalog, with 179 eligible test histories. The different catalog and histories make the two runs separate demonstrations.
+
+| Model | Recall@5 | NDCG@5 | Hit Rate@5 |
+| --- | ---: | ---: | ---: |
+| Category baseline | 0.0410 | 0.0335 | 0.1006 |
+| CLIP baseline | 0.0400 | 0.0309 | 0.0950 |
+| Phase 4 adaptive | 0.0791 | 0.0593 | 0.1899 |
+| Phase 5 two-tower | 0.0242 | 0.0232 | 0.0559 |
+
+The adaptive ranker scored highest on this simulation. These results do not estimate performance for real users.
 
 ## Tests
 

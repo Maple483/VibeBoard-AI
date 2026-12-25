@@ -13,6 +13,7 @@ import { api } from './services/api'
 const navigation = [
   { id: 'home', text: 'Home', Icon: House },
   { id: 'explore', text: 'Explore', Icon: Compass },
+  { id: 'likes', text: 'Liked images', Icon: Heart },
   { id: 'moodboards', text: 'Moodboards', Icon: Bookmark },
   { id: 'interests', text: 'Interests', Icon: SlidersHorizontal },
 ]
@@ -49,6 +50,8 @@ function App() {
   const section = page.split('/')[0]
   const boardId = page.split('/')[1]
   const isGallery = section === 'home' || section === 'explore'
+  const isLikes = section === 'likes'
+  const isImageList = isGallery || isLikes
   const searching = Boolean(query.trim())
   const recommending = section === 'home' && !searching
   const listingRevision = recommending ? recommendationRevision : revision
@@ -87,6 +90,7 @@ function App() {
         let value
         if (recommending) value = await api.recommendations(category, controller.signal)
         else if (isGallery) value = await api.images({ q: query, category }, controller.signal)
+        else if (isLikes) value = await api.likes(controller.signal)
         else value = boardId ? await api.board(boardId, controller.signal) : await api.boards()
         if (!controller.signal.aborted) setResource({ key: resourceKey, value, error: '' })
       } catch (error) {
@@ -95,7 +99,7 @@ function App() {
     }
     const timeout = setTimeout(load, searching ? 180 : 0)
     return () => { clearTimeout(timeout); controller.abort() }
-  }, [resourceKey, listingRevision, recommending, isGallery, profile, section, query, category, searching, boardId])
+  }, [resourceKey, listingRevision, recommending, isGallery, isLikes, profile, section, query, category, searching, boardId])
 
   useEffect(() => {
     if (!notice) return
@@ -149,10 +153,10 @@ function App() {
       } else await api.like(image.id, image.liked)
       setResource(previous => {
         if (previous.key !== resourceKey || !previous.value) return previous
-        const images = isGallery ? previous.value : previous.value.images
-        const updated = remove ? images.filter(item => item.id !== image.id)
+        const images = isImageList ? previous.value : previous.value.images
+        const updated = remove || (isLikes && image.liked) ? images.filter(item => item.id !== image.id)
           : images.map(item => item.id === image.id ? { ...item, liked: !image.liked } : item)
-        return { ...previous, value: isGallery ? updated : { ...previous.value, images: updated } }
+        return { ...previous, value: isImageList ? updated : { ...previous.value, images: updated } }
       })
       setRevision(value => value + 1)
       if (!remove) refreshRecommendations()
@@ -247,6 +251,18 @@ function App() {
         {actionError && <p role="alert" className="error">{actionError}</p>}
         <State error={current.error} loading={!current.value} retry={reload}
           empty={current.value?.length === 0 ? ['No images found', emptyMessage] : null}>
+          {current.value && <Gallery images={current.value} onLike={updateImage}
+            onSave={image => setDialog({ image })} onOpen={openImage} busy={busy}
+            onImpression={trackInteraction} impressionsPaused={imageId !== null || dialog !== null} />}
+        </State>
+      </div>}
+
+      {isLikes && <div className="content board-content">
+        <div className="section-heading"><h1>Liked images</h1></div>
+        {actionError && <p role="alert" className="error">{actionError}</p>}
+        <State error={current.error} loading={!current.value} retry={reload}
+          empty={current.value?.length === 0 ? ['No liked images yet', 'Tap the heart on an artwork to find it here.'] : null}
+          action={() => changePage('explore')} actionLabel="Explore images">
           {current.value && <Gallery images={current.value} onLike={updateImage}
             onSave={image => setDialog({ image })} onOpen={openImage} busy={busy}
             onImpression={trackInteraction} impressionsPaused={imageId !== null || dialog !== null} />}

@@ -2,7 +2,7 @@ from fastapi import APIRouter, Request, Response
 
 from ..database import database
 from ..tutorials.curated import CURATED
-from ..tutorials.matching import describe_artwork, match_explanation, rank_curated
+from ..tutorials.matching import describe_artwork, filter_live, rank_curated
 from ..tutorials.youtube import YouTubeUnavailable
 from .image_ai import ImageId, read_image_detail
 
@@ -22,10 +22,11 @@ def tutorials(image_id: ImageId, request: Request, response: Response):
     matches = []
     if terms and youtube.configured:
         try:
+            # The cache key is the full query, including subject, medium and style.
             videos = youtube.search(" ".join((*terms, "art tutorial")))
-            if videos:
+            matches = filter_live(artwork, videos)
+            if matches:
                 source = "youtube"
-                matches = [(video, "Searched YouTube for " + match_explanation(terms)) for video in videos]
         except YouTubeUnavailable:
             status = "unavailable"
     if not matches:

@@ -41,6 +41,13 @@ def initialize():
                 position INTEGER NOT NULL,
                 medium TEXT NOT NULL DEFAULT 'Photography'
             );
+            CREATE TABLE IF NOT EXISTS artwork_imports (
+                source TEXT NOT NULL,
+                source_id INTEGER NOT NULL,
+                image_id INTEGER NOT NULL UNIQUE REFERENCES images(id) ON DELETE CASCADE,
+                sha256 TEXT NOT NULL UNIQUE,
+                PRIMARY KEY (source, source_id)
+            );
             CREATE TABLE IF NOT EXISTS interests (
                 user_id INTEGER REFERENCES users(id),
                 category TEXT NOT NULL,
@@ -93,7 +100,8 @@ def initialize():
         # Serialize the migration and seed so concurrent startup or CLI runs can share the database.
         db.execute("BEGIN IMMEDIATE")
         columns = {row["name"] for row in db.execute("PRAGMA table_info(images)")}
-        if "medium" not in columns:
-            db.execute("ALTER TABLE images ADD COLUMN medium TEXT NOT NULL DEFAULT 'Photography'")
+        for name, default in (("medium", "Photography"), ("artist", ""), ("original_url", ""), ("license", "")):
+            if name not in columns:
+                db.execute(f"ALTER TABLE images ADD COLUMN {name} TEXT NOT NULL DEFAULT '{default}'")
         db.execute("INSERT OR IGNORE INTO users (id, name) VALUES (?, ?)", (DEMO_USER, "Demo"))
         seed_images(db)

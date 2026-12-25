@@ -4,7 +4,7 @@ from threading import Lock
 
 import numpy as np
 
-from .features import MIN_POSITIVE_IMAGES, POSITIVES, image_features, user_features
+from .features import MIN_POSITIVE_IMAGES, POSITIVES, catalog_signature, image_features, user_features
 from ..recommendations.ranking import active_signals
 from ..recommendations.settings import DAY, DEFAULTS
 
@@ -17,6 +17,7 @@ class LearnedRecommender:
         self.lock = Lock()
         self.stamp = None
         self.loaded = None
+        self.warned_catalog = None
 
     def checkpoint(self):
         try:
@@ -38,10 +39,11 @@ class LearnedRecommender:
                                    type(error).__name__)
             return self.loaded
 
-    def score(self, candidates, embeddings, events, interests, now):
+    def score(self, images, embeddings, events, interests, now, *, category=""):
         recent = [event for event in events if now - DEFAULTS.history_days * DAY <= event.occurred_at <= now]
         active = {event.image_id for event in active_signals(recent, POSITIVES) if event.image_id in embeddings}
-        available = [image for image in candidates if image["id"] in embeddings]
+        available = [image for image in images if image["id"] in embeddings
+                     and (not category or category == image["category"])]
         if len(active) < MIN_POSITIVE_IMAGES or not available:
             return {}, None
         checkpoint = self.checkpoint()
@@ -52,6 +54,13 @@ class LearnedRecommender:
             import torch
 
             model, training = checkpoint
+            signature = catalog_signature(images, embeddings)
+            if training.get("catalog_signature") != signature:
+                warning = (self.stamp, signature)
+                if self.warned_catalog != warning:
+                    logger.warning("Using adaptive recommendations because the embedded gallery changed. Retrain the two-tower model.")
+                    self.warned_catalog = warning
+                return {}, None
             features = user_features(recent, embeddings, interests, now, model.spec)
             if features is None:
                 return {}, None

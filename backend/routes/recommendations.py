@@ -43,7 +43,8 @@ def recommendations(request: Request, response: Response, limit: int = Query(20,
         embeddings = read_embeddings(db)
         history = read_history(db, DEMO_USER, now - max(DEFAULTS.history_days, DEFAULTS.seen_days) * DAY, now)
 
-    candidates = [image for image in images if not category or image["category"] == category]
-    scores, source = request.app.state.learned_recommender.score(candidates, embeddings, history, interests, now)
+    scores, source = request.app.state.learned_recommender.score(
+        images, embeddings, history, interests, now, category=category
+    )
     return rank_images(images, embeddings, history, interests, now, limit, category=category,
                        learned_scores=scores, learned_source=source)

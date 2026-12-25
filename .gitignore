@@ -19,3 +19,4 @@ __pycache__/
 *.sqlite3-*
 *.log
 models/
+frontend/public/photos/imported/

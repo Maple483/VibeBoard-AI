@@ -98,12 +98,12 @@ class TutorialTests(unittest.TestCase):
             self.assertEqual(client.get(url).json()["tutorials"], [])
 
     def test_live_results_are_cached_and_unavailable_videos_are_excluded(self):
-        ids = ["testvideo01", "testvideo02", "testvideo03", "testvideo04", "testvideo05"]
+        ids = ["testvideo01", "testvideo02", "testvideo03", "testvideo04", "testvideo05", "testvideo06"]
         with patch.dict(os.environ, {"YOUTUBE_API_KEY": FAKE_KEY}), TestClient(app) as client:
             fetch = Mock(side_effect=[
-                [{"id": {"videoId": video_id}} for video_id in ids],
-                [video_details(ids[4], "Removed", upload="deleted"), video_details(ids[3], "Second match"),
-                 video_details(ids[1], "Private", visibility="private"), video_details(ids[0], "First & best match")],
+                [{"id": {"videoId": video_id}} for video_id in [*ids, ids[0]]],
+                [video_details(ids[4], "Removed", upload="deleted"), video_details(ids[3], "Mountain landscape painting tutorial"),
+                 video_details(ids[1], "Private", visibility="private"), video_details(ids[0], "Mountain landscape drawing tutorial"), video_details(ids[5], "Portrait shading tutorial")],
             ])
             app.state.youtube_search.fetch = fetch
             url = f"/api/images/{MOUNTAIN_ID}/tutorials"
@@ -113,7 +113,7 @@ class TutorialTests(unittest.TestCase):
             self.assertEqual(payload["source"], "youtube")
             self.assertEqual(payload["youtube_status"], "available")
             self.assertEqual([item["id"] for item in payload["tutorials"]], [ids[0], ids[3]])
-            self.assertEqual(payload["tutorials"][0]["title"], "First & best match")
+            self.assertEqual(payload["tutorials"][0]["title"], "Mountain landscape drawing tutorial")
             self.assertEqual(payload["tutorials"][0]["match_explanation"],
                              "Searched YouTube for mountain landscape.")
             self.assertEqual(client.get(url).json(), payload)
@@ -122,6 +122,29 @@ class TutorialTests(unittest.TestCase):
             self.assertEqual(request[0], "search")
             self.assertEqual(request[1]["order"], "relevance")
             self.assertIn("mountain landscape art tutorial", request[1]["q"])
+
+    def test_precise_medium_subject_deduplication_and_cache_keys(self):
+        watercolor = {"medium": "Watercolour on paper", "title": "Snowy mountains", "category": "Nature"}
+        graphite = {"medium": "Graphite on paper", "title": "Pencil portrait shading", "category": "Portraits"}
+        forest = {"medium": "Watercolour", "title": "Forest by a river", "category": "Nature"}
+        art = describe_artwork(watercolor, ["Mountain landscape", "Forest scene"])
+        forest_art = describe_artwork(forest, ["Mountain landscape"])
+        pencil = describe_artwork(graphite, ["Watercolor painting"])
+        from backend.tutorials.curated import CURATED
+
+        mountains = [video.video_id for video, _ in rank_curated(art, CURATED + CURATED)]
+        forest_videos = [video.video_id for video, _ in rank_curated(forest_art, CURATED)]
+        portraits = [video.video_id for video, _ in rank_curated(pencil, CURATED)]
+        self.assertEqual(len(mountains), len(set(mountains)))
+        self.assertTrue(mountains and forest_videos and portraits)
+        self.assertFalse(set(mountains) & set(forest_videos))
+        self.assertFalse(set(mountains) & set(portraits))
+        self.assertIn("snow", art.search_terms())
+
+        client = YouTubeSearch(FAKE_KEY, fetch=Mock(return_value=[]))
+        for profile in (art, forest_art, pencil, art):
+            client.search(" ".join((*profile.search_terms(), "art tutorial")))
+        self.assertEqual(client.fetch.call_count, 3)
 
     def test_quota_error_uses_curated_and_cools_down_without_exposing_key(self):
         upstream = HTTPError("https://www.googleapis.com/youtube/v3/search", 403, "quota error", {},

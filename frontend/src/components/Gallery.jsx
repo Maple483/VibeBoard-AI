@@ -2,10 +2,15 @@ import React, { useState } from 'react'
 import { Bookmark, Heart, ImageOff, X } from 'lucide-react'
 import useImpressions from '../hooks/useImpressions'
 
-export function Photo({ src, alt, className = '', eager = false, referrerPolicy }) {
-  const [failed, setFailed] = useState(false)
-  return src && !failed
-    ? <img className={className} src={src} alt={alt} referrerPolicy={referrerPolicy} loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} />
+export function Photo({ src, fallbackSrc, alt, className = '', eager = false, referrerPolicy, style, onLoad }) {
+  const [failed, setFailed] = useState(null)
+  const [fallbackFailed, setFallbackFailed] = useState(null)
+  const active = failed === src && fallbackSrc !== src ? fallbackSrc : src
+  const unavailable = !active || (active === src && failed === src) || fallbackFailed === active
+  return !unavailable
+    ? <img className={className} src={active} alt={alt} referrerPolicy={referrerPolicy} style={style}
+        loading={eager ? 'eager' : 'lazy'} decoding="async" onLoad={onLoad}
+        onError={() => active === src ? setFailed(src) : setFallbackFailed(active)} />
     : <div className={'photo-fallback ' + className} role="img" aria-label={alt || 'No cover image'}>
         <ImageOff size={24} />
       </div>
@@ -38,10 +43,6 @@ export function Gallery({ images, onLike, onSave, onRemove, onOpen, busy, onImpr
           {onRemove ? <X size={18} /> : <Bookmark size={18} />}
         </button>
       </div>
-      {image.recommendation_reason && <details className="pin-reason">
-        <summary aria-label={'Why this? ' + image.title}>Why this?</summary>
-        <p>{image.recommendation_reason}</p>
-      </details>}
     </article>)}
   </div>
 }

@@ -1,4 +1,6 @@
+import json
 from collections import Counter
+from hashlib import sha256
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -31,6 +33,16 @@ class FeatureSpec:
     @property
     def image_dim(self):
         return EMBEDDING_DIM + len(self.categories) + len(self.media)
+
+
+def catalog_signature(images, embeddings):
+    digest = sha256()
+    for image in sorted(images, key=lambda item: item["id"]):
+        vector = embeddings.get(image["id"])
+        if vector is not None:
+            digest.update(json.dumps([image["id"], image["category"], image["medium"]]).encode("utf-8"))
+            digest.update(vector.tobytes())
+    return digest.hexdigest()
 
 
 def image_features(image, vector, spec):
