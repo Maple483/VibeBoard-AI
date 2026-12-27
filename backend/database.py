@@ -3,6 +3,7 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
+from .artwork.metadata import gallery_metadata
 from .image_ai.settings import EMBEDDING_DIM
 from .seed import seed_images
 
@@ -103,5 +104,14 @@ def initialize():
         for name, default in (("medium", "Photography"), ("artist", ""), ("original_url", ""), ("license", "")):
             if name not in columns:
                 db.execute(f"ALTER TABLE images ADD COLUMN {name} TEXT NOT NULL DEFAULT '{default}'")
+        for name in ("styles", "subjects", "tags"):
+            if name not in columns:
+                db.execute(f"ALTER TABLE images ADD COLUMN {name} TEXT NOT NULL DEFAULT '[]'")
+        if "styles" not in columns:
+            existing = db.execute("SELECT id, title, medium, category FROM images").fetchall()
+            db.executemany(
+                "UPDATE images SET styles=?, subjects=?, tags=? WHERE id=?",
+                [(*gallery_metadata(row["title"], row["medium"], row["category"]), row["id"]) for row in existing],
+            )
         db.execute("INSERT OR IGNORE INTO users (id, name) VALUES (?, ?)", (DEMO_USER, "Demo"))
         seed_images(db)

@@ -20,6 +20,8 @@ def tutorials(image_id: ImageId, request: Request, response: Response):
     status = "available" if youtube.configured else "disabled"
     source = "curated"
     matches = []
+    videos = ()
+    match_type = "exact"
     if terms and youtube.configured:
         try:
             # The cache key is the full query, including subject, medium and style.
@@ -31,6 +33,13 @@ def tutorials(image_id: ImageId, request: Request, response: Response):
             status = "unavailable"
     if not matches:
         matches = rank_curated(artwork, CURATED)
+    if not matches:
+        match_type = "related_technique"
+        matches = filter_live(artwork, videos, related=True)
+        if matches:
+            source = "youtube"
+        else:
+            matches = rank_curated(artwork, CURATED, related=True)
     return {
         "youtube_status": status,
         "source": source if matches else None,
@@ -43,6 +52,7 @@ def tutorials(image_id: ImageId, request: Request, response: Response):
                 "url": f"https://www.youtube.com/watch?v={video.video_id}",
                 "link_type": "video",
                 "match_explanation": explanation,
+                "match_type": match_type,
             } for video, explanation in matches
         ],
     }

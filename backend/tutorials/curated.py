@@ -44,4 +44,13 @@ CURATED = (
            "MazArt by Marion Dutton", "Oil painting of a mountain landscape"),
     lesson("nhEij_QPHT8", "Digital Art Night City | Neon City Digital Art | #sansdigitalpaintings #howrahbridge #kolkata",
            "Sansdigitalpaintings", "neon cityscape digital art process"),
+    # Public YouTube metadata also verified for these additions.
+    lesson("GYd43msja6Q", "How to Draw Mountains Landscape with Oil Pastel for Beginners Step by Step Easy",
+           "LenaR Art", "oil pastel mountain landscape tutorial"),
+    lesson("sGuFQ_7zKUQ", "Beginners Mountain Landscape Drawing with Oil Pastel",
+           "Paint Academy", "oil pastel mountain landscape tutorial"),
+    lesson("qjXyrPq3nOc", "How to draw Mandala for Beginners | Easy Mandala Drawing Step-by-Step  | Flower Mandala #vanithaarts",
+           "Vanitha Arts", "floral mandala drawing with repeating patterns"),
+    lesson("vxncxgXUStw", "How to Blend Oil Pastels using 4 techniques | Tips and Tricks for beginners | Mungyo Oil Pastels",
+           "She'z ART", "oil pastel blending techniques and smooth gradients"),
 )

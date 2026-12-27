@@ -40,7 +40,7 @@ In a third PowerShell terminal at the repository root, using the same virtual en
 
 On macOS, install directly from `backend/requirements-clip.txt` with the virtual environment’s Python. The encoder uses CPU by default.
 
-The first run requires internet access for the checkpoint and processor files. The model weights are about 605 MB. Hugging Face caches the files for subsequent runs. The API serves the feed and moodboards before generation and never loads the model. [CLIP checkpoint](https://huggingface.co/openai/clip-vit-base-patch32/blob/bfc19449bc6f18c54292b85378cbccc3ad91a24e/model.safetensors)
+The first run requires internet access for the checkpoint and processor files. The model weights are about 605 MB. Hugging Face caches the files for subsequent runs. The API serves the feed and moodboards before generation. Explore can load cached CLIP weights on demand for semantic subject search. [CLIP checkpoint](https://huggingface.co/openai/clip-vit-base-patch32/blob/bfc19449bc6f18c54292b85378cbccc3ad91a24e/model.safetensors)
 
 The command processes the local gallery and stores 512-dimensional unit vectors, image fingerprints, the model name and revision, and suggested tags with cosine scores. Rerun it after adding or replacing an asset. Entries that match the file bytes, model revision, and tag prompts are skipped. Individual unreadable files are reported, and a later run can resume from the images already stored.
 
@@ -49,9 +49,29 @@ The command processes the local gallery and stores 512-dimensional unit vectors,
 1. Open the site, choose interests if prompted, and click an image in the feed or in a moodboard.
 2. Review the larger preview and AI-generated tags. Select a similar image to open its detail. Likes and moodboard saves work from the detail view.
 3. To inspect ranking scores, open [the sample similarity endpoint](http://127.0.0.1:8000/api/images/775201/similar?limit=6). It returns up to six other images by cosine similarity. An existing image without an embedding returns an empty list. Its detail view remains available.
-4. Use Explore to browse all categories. Search accepts titles, artists, categories, and media. Use Interests to edit the Home feed.
+4. Use Explore to browse by art style. Use Interests to edit the Home feed.
 
 AI tags are suggestions from a controlled list of prompts. Their cosine scores are similarity measurements.
+
+## Browse and search by style
+
+Open **Explore** and pick **All**, **Mandala**, **Pencil Sketch**, **Oil Pastel**, **Watercolor**, **Acrylic**, or **Digital Art**. The tabs scroll horizontally on mobile and support arrow keys. Enter a subject in the search box to keep both filters active. Try **Oil Pastel** with **mountains**, **Mandala** with **flower**, or **Digital Art** with **Cyberpunk City**. Select **All** to search the entire gallery, including reference photos.
+
+The existing [image API](http://127.0.0.1:8000/api/images?style=Oil%20Pastel&q=mountains) accepts an optional case-insensitive style name and a search query. It searches titles, structured subjects, tags, artists, media, and categories. For recognized subject searches with no metadata matches, the API can compare a CLIP text vector with gallery embeddings from the same model revision. It enforces the selected style in both cases. Semantic results require generated gallery vectors and locally cached model weights. The API never downloads model files during search.
+
+### Bundled artwork
+
+The catalog includes seven artwork previews with artist, source, license, medium, subject, and tags. A work can belong to multiple styles. On a fresh database the seven style tabs contain 43 total entries under **All**, 1 Mandala, 1 Pencil Sketch, 2 Oil Pastel, 1 Watercolor, 1 Acrylic, and 2 Digital Art. The Oil Pastel and Digital Art tabs share the digital El Capitan study. Museum imports add to these counts.
+
+| Artwork and source | Credit | License | Preview |
+| --- | --- | --- | --- |
+| [Mandala 12 Symmetry](https://commons.wikimedia.org/wiki/File:Mandala_12_Symmetry.jpg) | Nevit Dilmen | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Original |
+| [Smiling Face – Indian Woman](https://commons.wikimedia.org/wiki/File:Smiling_face_-_Indian_woman_-_graphite_pencil_sketch.jpg) | PVRMurty1944 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Resized |
+| [Digital Oil Pastel Drawing of El Capitan](https://commons.wikimedia.org/wiki/File:Digital_Oil_Pastel_Drawing_of_El_Capitan.jpg) | Charles W. Bailey Jr. | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Resized |
+| [Bob Figurante (DJ)](https://commons.wikimedia.org/wiki/File:DJ_Bob_Figurante_by_Henrique_Matos_02.jpg) | Henrique José Teixeira Matos | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | Resized |
+| [Man and Trees, Florida](https://commons.wikimedia.org/wiki/File:Man_and_Trees%2C_Florida_MET_50.130.59.jpg) | John Singer Sargent / The Metropolitan Museum of Art | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Resized |
+| [Waterfall](https://commons.wikimedia.org/wiki/File:WATERFALL.jpg) | OCAMPOSILVA | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | Original |
+| [Cyberpunk City](https://commons.wikimedia.org/wiki/File:Cyberpunk_city_created_by_Stable_Diffusion.webp) | Stable Diffusion (AI-generated) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Original |
 
 ## Add artwork or references
 
@@ -65,7 +85,12 @@ The original 36 photos remain in `backend/gallery.json` under the [Pexels Licens
   "medium": "Watercolor",
   "url": "/art/example-landscape.png",
   "attribution": "Artist name · License",
-  "source_url": "https://example.org/original-artwork"
+  "artist": "Artist name",
+  "license": "CC0 1.0",
+  "source_url": "https://example.org/original-artwork",
+  "styles": ["Watercolor"],
+  "subjects": ["forest"],
+  "tags": ["mist", "woodland"]
 }
 ```
 
@@ -74,7 +99,7 @@ Use a unique ID and replace the sample attribution and URL with the artwork’s 
 
 ## Related tutorials
 
-Open an image in Home, Explore, or a moodboard. In **Related tutorials**, review the notice and select **Show tutorials**. The panel appears beside the artwork on desktop and below it on mobile. Try **Somewhere in the mountains** for a curated watercolor or acrylic lesson. **Open on YouTube** opens a specific video in a new tab.
+Open an image in Home, Explore, or a moodboard. In **Related tutorials**, review the notice and select **Show tutorials**. The panel appears beside the artwork on desktop and below it on mobile. Try **Digital Oil Pastel Drawing of El Capitan** for mountain lessons or **Bob Figurante (DJ)** for a broader oil pastel technique. **Open on YouTube** opens a specific video in a new tab.
 
 The demo works with no API key. The curated catalog contains direct videos verified against public YouTube metadata. YouTube may later remove a video or restrict it by region. Thumbnails and watch pages need internet access.
 
@@ -96,8 +121,8 @@ For a direct API check, open [the mountain image’s tutorial endpoint](http://1
 
 ### How matching and caching work
 
-- `backend/routes/tutorials.py` reads existing artwork metadata and current CLIP tags. Searches prioritize the medium and technique, then include the subject and style where space permits.
-- `backend/tutorials/matching.py` ranks the independent curated catalog using matches in the title and editorial description. A specified art medium must match, and technique matches take priority over subject and style. The UI labels the explanation as VibeBoard’s.
+- `backend/routes/tutorials.py` reads existing artwork metadata and current CLIP tags. Searches use the artwork’s recorded medium and style along with its subject and technique. The complete query identifies the cached results.
+- `backend/tutorials/matching.py` ranks the independent curated catalog using matches in the title and editorial description. It requires the artwork’s medium and a matching subject for exact results. If no exact results exist, it can show up to three same-medium suggestions labeled **Related technique**. Oil pastel, oil paint, and watercolor are separate media.
 - `backend/tutorials/youtube.py` uses public search and checks returned videos for public availability and completed uploads. Live results retain YouTube’s relevance order. The curated catalog supplies results when live search is disabled, fails, or returns no usable videos.
 - `backend/tutorials/cache.py` keeps a bounded, in-memory cache with six hours of reuse. API failures pause new live requests briefly, and quota failures use a longer cooldown. Video metadata and credentials are absent from SQLite and Git. [YouTube Developer Policies](https://developers.google.com/youtube/terms/developer-policies)
 

@@ -1,6 +1,7 @@
 import re
-import unicodedata
 from dataclasses import dataclass
+
+from ..artwork.metadata import CATEGORY_SUBJECT, PHOTO_MEDIA, SUBJECTS, combine, concepts, words
 
 
 @dataclass(frozen=True)
@@ -13,7 +14,7 @@ class Video:
 
 
 MEDIUMS = {
-    "watercolor": ("watercolor", "watercolour"),
+    "watercolor": ("watercolor", "watercolour", "aquarelle"),
     "pencil": ("pencil", "graphite"),
     "digital art": ("digital art", "digital illustration", "digital painting", "procreate", "photoshop"),
     "acrylic": ("acrylic",),
@@ -22,6 +23,7 @@ MEDIUMS = {
     "markers": ("marker", "markers"),
     "gouache": ("gouache",),
     "charcoal": ("charcoal",),
+    "oil pastel": ("oil pastel", "oil pastels"),
     "pastel": ("pastel", "pastels"),
     "printmaking": ("printmaking", "woodcut", "woodblock", "etching", "engraving", "lithograph"),
 }
@@ -32,26 +34,12 @@ TECHNIQUES = {
     "layering": ("layering", "glazing", "layers"),
     "line and wash": ("line and wash", "line ink wash", "ink wash"),
     "color mixing": ("color mixing", "colour mixing"),
+    "blending": ("blending", "blend", "gradients"),
+    "radial symmetry": ("radial symmetry", "radial pattern", "radial design"),
     "impasto": ("impasto", "palette knife"),
 }
-SUBJECTS = {
-    "mountain landscape": ("mountain", "mountains", "mountainous", "alpine", "ridgeline", "treeline"),
-    "forest": ("forest", "trees", "woods", "boardwalk"),
-    "lake": ("lake", "lakes", "shoreline", "reflections", "waterfront"),
-    "river": ("river", "riverbank", "stream"),
-    "night sky": ("night sky", "starry sky", "stars", "galaxy", "cosmic", "stardust", "moon", "space"),
-    "cityscape": ("city", "cityscape", "street scene", "skyline", "urban", "crossing"),
-    "interior": ("interior", "interiors", "living room", "room", "cafe interior"),
-    "architecture": ("architecture", "architectural", "building", "buildings", "temple", "cathedral"),
-    "coffee": ("coffee", "cafe", "cafes", "espresso", "latte"),
-    "fashion": ("fashion", "outfit", "clothing", "garment", "street style"),
-    "portrait": ("portrait", "portraits", "face", "facial", "head of"),
-    "flowers": ("flower", "flowers", "floral", "bouquet", "roses", "tulips"),
-    "seascape": ("seascape", "ocean", "sea", "coast", "sailing", "ships"),
-    "landscape": ("landscape", "landscapes", "scenery", "horizon", "nature"),
-    "still life": ("still life",),
-}
 STYLES = {
+    "mandala": ("mandala", "mandalas"),
     "cyberpunk": ("cyberpunk", "neon", "neon lit"),
     "concept art": ("concept art", "environment design"),
     "urban sketching": ("urban sketching", "urban sketch"),
@@ -66,26 +54,18 @@ DETAILS = {
     "mist": ("mist", "misty", "fog", "foggy"),
     "night": ("night", "after dark", "midnight", "nocturne"),
 }
-CATEGORY_SUBJECT = {
-    "nature": "landscape", "space": "night sky", "cyberpunk": "cityscape",
-    "luxury interiors": "interior", "cozy cafes": "coffee", "fashion": "fashion",
-    "portraits": "portrait", "still life": "still life", "architecture": "architecture",
+STYLE_MEDIUM = {
+    "Pencil Sketch": "pencil", "Oil Pastel": "oil pastel", "Watercolor": "watercolor",
+    "Acrylic": "acrylic", "Digital Art": "digital art",
 }
+GUIDANCE = re.compile(
+    r"\b(tutorial|step by step|how to|for beginners|process|demo|demonstration|paint with me|lesson|techniques?)\b"
+)
 
 
-def words(text):
-    ascii_text = unicodedata.normalize("NFKD", text.casefold()).encode("ascii", "ignore").decode()
-    return re.findall(r"[a-z0-9]+", ascii_text)
-
-
-def concepts(text, vocabulary):
-    haystack = " " + " ".join(words(text)) + " "
-    return tuple(label for label, aliases in vocabulary.items()
-                 if any(" " + " ".join(words(alias)) + " " in haystack for alias in aliases))
-
-
-def combine(*groups):
-    return tuple(dict.fromkeys(term for group in groups for term in group))
+def named_mediums(text):
+    named = concepts(text, MEDIUMS)
+    return tuple(term for term in named if term != "pastel" or "oil pastel" not in named)
 
 
 def precise(subjects):
@@ -100,30 +80,44 @@ class Artwork:
     styles: tuple
     required_subjects: tuple
     details: tuple
+    required_style: str = ""
 
     def search_terms(self):
         return combine(self.mediums[:1], self.techniques[:1], self.required_subjects[:2],
-                       self.styles[:1], self.details[:1])
+                       (self.required_style,) if self.required_style else self.styles[:1], self.details[:1])
 
 
 def describe_artwork(image, tags):
     title, medium = image["title"], image["medium"]
     category = " ".join(words(image["category"]))
+    structured_styles = image.get("styles", ())
     tag_text = " ".join(tags[:3])
-    mediums = concepts(medium, MEDIUMS) or concepts(title, MEDIUMS)
-    if not mediums and medium.casefold() != "photography":
-        mediums = concepts(tag_text, MEDIUMS)
+    metadata = " ".join((title, medium, *image.get("tags", ())))
+    photograph = concepts(medium, {"photo": PHOTO_MEDIA})
+    mediums = named_mediums(medium) or tuple(STYLE_MEDIUM[style] for style in structured_styles if style in STYLE_MEDIUM)
+    if not mediums and not photograph:
+        mediums = named_mediums(title)
+        if not mediums and not medium.strip():
+            mediums = named_mediums(tag_text)
 
     primary = precise(concepts(title, SUBJECTS))
+    declared = precise(tuple(image.get("subjects", ())))
     extra = precise(concepts(tag_text, SUBJECTS))
     fallback = (CATEGORY_SUBJECT[category],) if category in CATEGORY_SUBJECT else ()
-    # Explicit subjects stay authoritative; CLIP can refine a general landscape
-    # and contribute secondary evidence without widening a precise subject.
-    required = primary if primary and primary != ("landscape",) else extra or primary or fallback
+    # CLIP can refine a broad subject. The artwork's recorded subject takes precedence.
+    required = declared if declared and declared != ("landscape",) else primary or declared or fallback
+    if required in ((), ("landscape",)) and extra:
+        required = extra
+    styles = combine(concepts(f"{metadata} {category}", STYLES), concepts(tag_text, STYLES))
+    required_style = ""
+    if "Mandala" in structured_styles or "mandala" in concepts(title, STYLES):
+        required_style = "mandala"
+    if not required_style and "digital art" in mediums and "cyberpunk" in concepts(metadata, STYLES):
+        required_style = "cyberpunk"
     return Artwork(
-        mediums, combine(concepts(f"{title} {medium}", TECHNIQUES), concepts(tag_text, TECHNIQUES)),
-        combine(required, extra, primary), combine(concepts(f"{title} {medium} {category}", STYLES), concepts(tag_text, STYLES)),
-        required, combine(concepts(title, DETAILS), concepts(tag_text, DETAILS)),
+        mediums, combine(concepts(metadata, TECHNIQUES), concepts(tag_text, TECHNIQUES)),
+        combine(required, declared, extra), styles, required,
+        combine(concepts(title, DETAILS), concepts(tag_text, DETAILS)), required_style,
     )
 
 
@@ -133,11 +127,11 @@ def match_explanation(terms):
     return ", ".join(terms[:-1]) + " and " + terms[-1] + "."
 
 
-def match_traits(artwork, video):
+def match_traits(artwork, video, *, related=False):
     text = f"{video.title} {video.description}"
-    title_medium = concepts(video.title, MEDIUMS)
-    video_medium = title_medium or concepts(text, MEDIUMS)
+    video_medium = named_mediums(video.title) or named_mediums(text)
     video_subjects = concepts(text, SUBJECTS)
+    video_styles = concepts(text, STYLES)
     title_subjects = precise(concepts(video.title, SUBJECTS))
     if (artwork.required_subjects and artwork.required_subjects != ("landscape",)
             and title_subjects and title_subjects != ("landscape",)
@@ -147,25 +141,32 @@ def match_traits(artwork, video):
     subject = tuple(term for term in artwork.required_subjects if term in video_subjects)
     if artwork.mediums and not medium:
         return None
-    if artwork.required_subjects and not subject:
+    if artwork.required_style and artwork.required_style not in video_styles:
+        return None
+    if related:
+        if not (medium or artwork.required_style) or subject:
+            return None
+    elif not subject:
         return None
     technique = tuple(term for term in artwork.techniques if term in concepts(text, TECHNIQUES))
-    style = tuple(term for term in artwork.styles if term in concepts(text, STYLES))
+    style = tuple(term for term in artwork.styles if term in video_styles)
     detail = tuple(term for term in artwork.details if term in concepts(text, DETAILS))
-    if not (medium or subject or technique or (style and not artwork.required_subjects)):
+    if not (medium or subject or technique or style):
         return None
     secondary = set(artwork.subjects) & set(video_subjects) - set(subject)
-    score = 9 * len(subject) + 7 * bool(medium) + 4 * len(technique) + 3 * len(style) + 2 * len(detail) + len(secondary)
+    score = 9 * len(subject) + 5 * len(set(title_subjects) & set(subject))
+    score += 7 * bool(medium) + 4 * len(technique) + 3 * len(style) + 2 * len(detail) + len(secondary)
     return score, combine(medium, technique, subject, style, detail)[:3]
 
 
-def rank_curated(artwork, videos):
+def rank_curated(artwork, videos, *, related=False):
     ranked = []
     for video in videos:
-        match = match_traits(artwork, video)
+        match = match_traits(artwork, video, related=related)
         if match:
             score, terms = match
-            ranked.append((score, video, "Matches " + match_explanation(terms)))
+            prefix = "Techniques for " if related else "Matches "
+            ranked.append((score, video, prefix + match_explanation(terms)))
     ranked.sort(key=lambda item: -item[0])
     return distinct((video, reason) for _, video, reason in ranked)
 
@@ -179,10 +180,12 @@ def distinct(matches):
     return list(unique.values())
 
 
-def filter_live(artwork, videos):
+def filter_live(artwork, videos, *, related=False):
+    if not videos:
+        return []
     explanation = "Searched YouTube for " + match_explanation(artwork.search_terms())
-    guidance = re.compile(r"\b(tutorial|step by step|how to|for beginners|process|demo|demonstration|paint with me|lesson)\b")
     return distinct(
         (video, explanation) for video in videos
-        if match_traits(artwork, video) and guidance.search(" ".join(words(f"{video.title} {video.description}")))
+        if match_traits(artwork, video, related=related)
+        and GUIDANCE.search(" ".join(words(f"{video.title} {video.description}")))
     )

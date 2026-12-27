@@ -66,6 +66,7 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
               <div className="detail-info">
                 <p className="detail-category">{image.category} <span>·</span> {image.medium}</p>
                 <h1>{image.title}</h1>
+                {image.styles?.length > 0 && <p className="detail-styles">{image.styles.join(' · ')}</p>}
                 {image.artist && <p className="detail-artist">{image.artist}</p>}
                 <a className="detail-credit" href={image.source_url} target="_blank" rel="noreferrer">{image.attribution}</a>
                 {image.license && <span className="detail-license"> · {image.license}</span>}

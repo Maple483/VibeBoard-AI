@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+from .artwork.metadata import gallery_metadata
+
 CATEGORIES = ("Fashion", "Space", "Nature", "Cyberpunk", "Luxury Interiors", "Cozy Cafés",
               "Portraits", "Still Life", "Architecture", "Fine Art")
 
@@ -20,16 +22,20 @@ def seed_images(db):
             }
         rows.append((
             entry["id"], entry["title"], entry["category"], entry["url"], entry["attribution"],
-            entry["source_url"], (0, 1, 2, 0, 2, 1, 1)[index % 7], index, entry["medium"],
+            entry["source_url"], entry.get("shape", (0, 1, 2, 0, 2, 1, 1)[index % 7]), index, entry["medium"],
             entry.get("artist", ""), entry.get("original_url", ""), entry.get("license", ""),
+            *gallery_metadata(entry["title"], entry["medium"], entry["category"],
+                              styles=entry.get("styles", ()), subjects=entry.get("subjects", ()),
+                              tags=entry.get("tags", ())),
         ))
     db.executemany("""
         INSERT INTO images (id, title, category, url, attribution, source_url, shape, position,
-                            medium, artist, original_url, license)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            medium, artist, original_url, license, styles, subjects, tags)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
             title = excluded.title, category = excluded.category, url = excluded.url,
             attribution = excluded.attribution, source_url = excluded.source_url,
             shape = excluded.shape, position = excluded.position, medium = excluded.medium,
-            artist = excluded.artist, original_url = excluded.original_url, license = excluded.license
+            artist = excluded.artist, original_url = excluded.original_url, license = excluded.license,
+            styles = excluded.styles, subjects = excluded.subjects, tags = excluded.tags
     """, rows)

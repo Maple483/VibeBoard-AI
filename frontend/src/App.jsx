@@ -8,6 +8,7 @@ import Interests from './components/Interests'
 import BoardDialog from './components/BoardDialog'
 import ImageDetail from './components/ImageDetail'
 import State from './components/State'
+import StyleTabs, { styleTabId } from './components/StyleTabs'
 import { api } from './services/api'
 
 const navigation = [
@@ -37,6 +38,7 @@ function App() {
   const [startupAttempt, setStartupAttempt] = useState(0)
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
+  const [style, setStyle] = useState('')
   const [dialog, setDialog] = useState(null)
   const [imageId, setImageId] = useState(null)
   const [revision, setRevision] = useState(0)
@@ -56,7 +58,8 @@ function App() {
   const recommending = section === 'home' && !searching
   const listingRevision = recommending ? recommendationRevision : revision
   const categoryList = profile?.available
-  const resourceKey = JSON.stringify([page, query, category, profile?.selected])
+  const activeStyle = section === 'explore' ? style : ''
+  const resourceKey = JSON.stringify([page, query, category, activeStyle, profile?.selected])
   const current = resource.key === resourceKey ? resource : { value: null, error: '' }
   const learned = recommending && current.value?.find(image => image.recommendation_mode === 'learned')
 
@@ -89,7 +92,7 @@ function App() {
       try {
         let value
         if (recommending) value = await api.recommendations(category, controller.signal)
-        else if (isGallery) value = await api.images({ q: query, category }, controller.signal)
+        else if (isGallery) value = await api.images({ q: query, category, style: activeStyle }, controller.signal)
         else if (isLikes) value = await api.likes(controller.signal)
         else value = boardId ? await api.board(boardId, controller.signal) : await api.boards()
         if (!controller.signal.aborted) setResource({ key: resourceKey, value, error: '' })
@@ -99,7 +102,7 @@ function App() {
     }
     const timeout = setTimeout(load, searching ? 180 : 0)
     return () => { clearTimeout(timeout); controller.abort() }
-  }, [resourceKey, listingRevision, recommending, isGallery, isLikes, profile, section, query, category, searching, boardId])
+  }, [resourceKey, listingRevision, recommending, isGallery, isLikes, profile, section, query, category, activeStyle, searching, boardId])
 
   useEffect(() => {
     if (!notice) return
@@ -193,7 +196,8 @@ function App() {
       }} /> : <p role="status">Loading VibeBoard…</p>}</div>}
   </div>
 
-  const emptyMessage = searching ? 'Try a different title, category, or medium.' : 'Try another category.'
+  const emptyMessage = activeStyle ? 'Try another subject or choose All to search every style.'
+    : searching ? 'Try a different subject, title, or tag.' : 'Try another category.'
   return <div className="app-shell">
     <aside className="sidebar">
       <a href="#home" className="brand-link" aria-label="VibeBoard AI home"><Brand /></a>
@@ -214,7 +218,7 @@ function App() {
         {isGallery && <div className="search">
           <Search size={18} />
           <input type="search" value={query} maxLength={120} aria-label="Search images"
-            placeholder="Search title, category, or medium…" onChange={event => { setQuery(event.target.value); setCategory('') }} />
+            placeholder="Search by subject, title, or tag…" onChange={event => { setQuery(event.target.value); setCategory('') }} />
           {query && <button type="button" className="icon-button" aria-label="Clear search" onClick={() => setQuery('')}><X size={16} /></button>}
         </div>}
         <button type="button" className="top-create" onClick={() => setDialog({})}><Plus size={18} /><span>New board</span></button>
@@ -244,17 +248,22 @@ function App() {
             <SlidersHorizontal size={16} /> Edit interests
           </button>}
         </div>
+        {section === 'explore' && <StyleTabs style={activeStyle} select={setStyle} />}
         <div className="filters" aria-label="Filter by category">
           {['', ...categoryList].map(item => <button key={item} className={category === item ? 'active' : ''} aria-pressed={category === item}
             type="button" onClick={() => setCategory(item)}>{item || 'All categories'}</button>)}
         </div>
         {actionError && <p role="alert" className="error">{actionError}</p>}
-        <State error={current.error} loading={!current.value} retry={reload}
-          empty={current.value?.length === 0 ? ['No images found', emptyMessage] : null}>
-          {current.value && <Gallery images={current.value} onLike={updateImage}
-            onSave={image => setDialog({ image })} onOpen={openImage} busy={busy}
-            onImpression={trackInteraction} impressionsPaused={imageId !== null || dialog !== null} />}
-        </State>
+        <div id={section === 'explore' ? 'explore-style-results' : undefined}
+          role={section === 'explore' ? 'tabpanel' : undefined}
+          aria-labelledby={section === 'explore' ? styleTabId(activeStyle) : undefined}>
+          <State error={current.error} loading={!current.value} retry={reload}
+            empty={current.value?.length === 0 ? ['No images found', emptyMessage] : null}>
+            {current.value && <Gallery images={current.value} onLike={updateImage}
+              onSave={image => setDialog({ image })} onOpen={openImage} busy={busy}
+              onImpression={trackInteraction} impressionsPaused={imageId !== null || dialog !== null} />}
+          </State>
+        </div>
       </div>}
 
       {isLikes && <div className="content board-content">

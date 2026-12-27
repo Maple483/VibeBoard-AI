@@ -266,3 +266,15 @@ body:has(.image-dialog[open]) { overflow: hidden; }
   display: inline-block; margin-top: 8px; padding: 3px 8px; border-radius: 999px;
   background: #e8eee0; color: #374a32; font-size: 12px; font-weight: 650;
 }
+
+.style-tabs {
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin;
+  margin-bottom: 14px; padding: 4px 4px 7px; overscroll-behavior-inline: contain;
+}
+.style-tabs button {
+  flex: none; font-size: 14px; font-weight: 650; white-space: nowrap;
+  padding: 8px 12px; color: var(--ink); border-radius: 9px;
+}
+.style-tabs button:hover { background: #e9eedf; }
+.style-tabs button[aria-selected="true"] { background: #d7f19b; color: #233722; }
+.detail-styles { color: #496040; font-size: 13px; font-weight: 650; margin-bottom: 6px; }

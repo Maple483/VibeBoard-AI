@@ -28,7 +28,7 @@ function TutorialMatches({ imageId, onVideoClick }) {
           <div className="tutorial-copy">
             <h3>{video.title}</h3>
             <p className="tutorial-channel">{video.channel}</p>
-            <p className="tutorial-match"><strong>VibeBoard match</strong> {video.match_explanation}</p>
+            <p className="tutorial-match"><strong>{video.match_type === 'related_technique' ? 'Related technique' : 'VibeBoard match'}</strong> {video.match_explanation}</p>
             <a className="tutorial-link" href={video.url} target="_blank" rel="noreferrer"
               onClick={onVideoClick} onAuxClick={event => { if (event.button === 1) onVideoClick?.() }}>
               <img src="/youtube-icon-red-20.png" width="29" height="21" alt="" />

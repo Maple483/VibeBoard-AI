@@ -34,5 +34,178 @@
   [1040945, "A study in silhouettes", "Fashion"],
   [1695052, "From bean to cup", "Cozy Cafés"],
   [1571468, "Natural textures", "Luxury Interiors"],
-  [1236701, "Midnight crossing", "Cyberpunk"]
+  [1236701, "Midnight crossing", "Cyberpunk"],
+  {
+    "id": 850000001,
+    "title": "Mandala 12 Symmetry",
+    "category": "Fine Art",
+    "medium": "Mandala artwork",
+    "artist": "Nevit Dilmen",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Nevit Dilmen · Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Mandala_12_Symmetry.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/1/13/Mandala_12_Symmetry.jpg",
+    "url": "/photos/styles/mandala.jpg",
+    "styles": [
+      "Mandala"
+    ],
+    "subjects": [
+      "flowers",
+      "geometric pattern"
+    ],
+    "tags": [
+      "floral motif",
+      "radial symmetry"
+    ],
+    "shape": 0
+  },
+  {
+    "id": 850000002,
+    "title": "Smiling Face – Indian Woman",
+    "category": "Portraits",
+    "medium": "Graphite pencil on paper",
+    "artist": "PVRMurty1944",
+    "license": "CC0 1.0",
+    "attribution": "PVRMurty1944 · Wikimedia Commons · Preview resized",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Smiling_face_-_Indian_woman_-_graphite_pencil_sketch.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Smiling_face_-_Indian_woman_-_graphite_pencil_sketch.jpg",
+    "url": "/photos/styles/pencil.jpg",
+    "styles": [
+      "Pencil Sketch"
+    ],
+    "subjects": [
+      "portrait"
+    ],
+    "tags": [
+      "smiling",
+      "shading",
+      "drawing"
+    ],
+    "shape": 1
+  },
+  {
+    "id": 850000003,
+    "title": "Digital Oil Pastel Drawing of El Capitan",
+    "category": "Nature",
+    "medium": "Digital oil pastel drawing",
+    "artist": "Charles W. Bailey Jr.",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Charles W. Bailey Jr. · Wikimedia Commons · Preview resized",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Digital_Oil_Pastel_Drawing_of_El_Capitan.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/3/38/Digital_Oil_Pastel_Drawing_of_El_Capitan.jpg",
+    "url": "/photos/styles/oil-pastel.jpg",
+    "styles": [
+      "Oil Pastel",
+      "Digital Art"
+    ],
+    "subjects": [
+      "mountain landscape",
+      "lake"
+    ],
+    "tags": [
+      "El Capitan",
+      "Yosemite",
+      "reflections"
+    ],
+    "shape": 2
+  },
+  {
+    "id": 850000004,
+    "title": "Bob Figurante (DJ)",
+    "category": "Portraits",
+    "medium": "Oil pastel",
+    "artist": "Henrique José Teixeira Matos",
+    "license": "CC BY-SA 3.0",
+    "attribution": "Henrique José Teixeira Matos · Wikimedia Commons · Preview resized",
+    "source_url": "https://commons.wikimedia.org/wiki/File:DJ_Bob_Figurante_by_Henrique_Matos_02.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/1/1f/DJ_Bob_Figurante_by_Henrique_Matos_02.jpg",
+    "url": "/photos/styles/physical-pastel.jpg",
+    "styles": [
+      "Oil Pastel"
+    ],
+    "subjects": [
+      "portrait"
+    ],
+    "tags": [
+      "musician",
+      "sunglasses"
+    ],
+    "shape": 1
+  },
+  {
+    "id": 850000005,
+    "title": "Man and Trees, Florida",
+    "category": "Nature",
+    "medium": "Watercolor",
+    "artist": "John Singer Sargent",
+    "license": "CC0 1.0",
+    "attribution": "John Singer Sargent · Wikimedia Commons · Preview resized",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Man_and_Trees%2C_Florida_MET_50.130.59.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Man_and_Trees%2C_Florida_MET_50.130.59.jpg",
+    "url": "/photos/styles/watercolor.jpg",
+    "styles": [
+      "Watercolor"
+    ],
+    "subjects": [
+      "forest"
+    ],
+    "tags": [
+      "trees",
+      "woodland",
+      "figure",
+      "The Metropolitan Museum of Art"
+    ],
+    "shape": 1
+  },
+  {
+    "id": 850000006,
+    "title": "Waterfall",
+    "category": "Fine Art",
+    "medium": "Acrylic on canvas",
+    "artist": "OCAMPOSILVA",
+    "license": "CC BY-SA 3.0",
+    "attribution": "OCAMPOSILVA · Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:WATERFALL.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/3/39/WATERFALL.jpg",
+    "url": "/photos/styles/acrylic.jpg",
+    "styles": [
+      "Acrylic"
+    ],
+    "subjects": [
+      "waterfall",
+      "abstract composition"
+    ],
+    "tags": [
+      "color",
+      "abstract",
+      "gestural"
+    ],
+    "shape": 0
+  },
+  {
+    "id": 850000007,
+    "title": "Cyberpunk City",
+    "category": "Cyberpunk",
+    "medium": "Digital illustration (AI-generated)",
+    "artist": "Stable Diffusion (AI-generated)",
+    "license": "CC0 1.0",
+    "attribution": "Stable Diffusion (AI-generated) · Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Cyberpunk_city_created_by_Stable_Diffusion.webp",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/63/Cyberpunk_city_created_by_Stable_Diffusion.webp",
+    "url": "/photos/styles/digital.webp",
+    "styles": [
+      "Digital Art"
+    ],
+    "subjects": [
+      "cityscape",
+      "architecture"
+    ],
+    "tags": [
+      "cyberpunk",
+      "science fiction",
+      "rain",
+      "tower"
+    ],
+    "shape": 0
+  }
 ]

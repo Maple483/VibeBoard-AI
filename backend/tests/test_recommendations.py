@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -147,7 +148,8 @@ class RecommendationEndpointTests(unittest.TestCase):
             self.assertEqual(client.get("/api/recommendations?limit=1").json()[0]["category"], "Cyberpunk")
             self.assertEqual(client.get("/api/recommendations?category=missing").json(), [])
             self.assertEqual(client.get("/api/recommendations?limit=0").status_code, 422)
-            self.assertEqual(len(client.get("/api/images").json()), 36)
+            catalog = Path(__file__).resolve().parents[1] / "gallery.json"
+            self.assertEqual(len(client.get("/api/images").json()), len(json.loads(catalog.read_text(encoding="utf-8"))))
 
     def test_real_endpoint_reranks_with_mock_clip_embeddings(self):
         with TestClient(app) as client:

@@ -1,0 +1,67 @@
+import json
+import re
+import unicodedata
+
+ART_STYLES = {
+    "Mandala": ("mandala", "mandalas"),
+    "Pencil Sketch": ("pencil", "graphite"),
+    "Oil Pastel": ("oil pastel", "oil pastels"),
+    "Watercolor": ("watercolor", "watercolors", "watercolour", "watercolours", "aquarelle"),
+    "Acrylic": ("acrylic", "acrylics"),
+    "Digital Art": ("digital art", "digital painting", "digital illustration", "computer generated illustration"),
+}
+PHOTO_MEDIA = ("photography", "photograph", "gelatin silver", "albumen print", "daguerreotype", "platinum print",
+              "photographic", "stereograph")
+
+SUBJECTS = {
+    "mountain landscape": ("mountain", "mountains", "mountainous", "alpine", "ridgeline", "treeline"),
+    "forest": ("forest", "trees", "woods", "boardwalk"),
+    "lake": ("lake", "lakes", "shoreline", "reflections", "waterfront"),
+    "waterfall": ("waterfall", "waterfalls", "cascade"),
+    "river": ("river", "riverbank", "stream"),
+    "night sky": ("night sky", "starry sky", "stars", "galaxy", "cosmic", "stardust", "moon", "space"),
+    "cityscape": ("city", "cityscape", "street scene", "skyline", "urban", "crossing"),
+    "interior": ("interior", "interiors", "living room", "room", "cafe interior"),
+    "architecture": ("architecture", "architectural", "building", "buildings", "temple", "cathedral"),
+    "coffee": ("coffee", "cafe", "cafes", "espresso", "latte"),
+    "fashion": ("fashion", "outfit", "clothing", "garment", "street style"),
+    "portrait": ("portrait", "portraits", "face", "facial", "head of"),
+    "flowers": ("flower", "flowers", "floral", "bouquet", "roses", "tulips"),
+    "seascape": ("seascape", "ocean", "sea", "coast", "sailing", "ships"),
+    "landscape": ("landscape", "landscapes", "scenery", "horizon", "nature"),
+    "still life": ("still life",),
+    "geometric pattern": ("geometric", "geometry", "radial", "symmetry"),
+}
+CATEGORY_SUBJECT = {
+    "nature": "landscape", "space": "night sky", "cyberpunk": "cityscape",
+    "luxury interiors": "interior", "cozy cafes": "coffee", "fashion": "fashion",
+    "portraits": "portrait", "still life": "still life", "architecture": "architecture",
+}
+
+
+def words(text):
+    folded = "".join(char for char in unicodedata.normalize("NFKD", text.casefold())
+                     if not unicodedata.combining(char))
+    return re.findall(r"[^\W_]+", folded)
+
+
+def concepts(text, vocabulary):
+    haystack = " " + " ".join(words(text)) + " "
+    return tuple(label for label, aliases in vocabulary.items()
+                 if any(" " + " ".join(words(alias)) + " " in haystack for alias in aliases))
+
+
+def combine(*groups):
+    return tuple(dict.fromkeys(term for group in groups for term in group))
+
+
+def gallery_metadata(title, medium, category, *, styles=(), subjects=(), tags=()):
+    photograph = bool(concepts(medium, {"photo": PHOTO_MEDIA}))
+    style_mediums = {name: aliases for name, aliases in ART_STYLES.items() if name != "Mandala"}
+    inferred = concepts(medium, style_mediums) + concepts(title + " " + medium, {"Mandala": ART_STYLES["Mandala"]})
+    styles = () if photograph else combine((item for item in styles if item in ART_STYLES), inferred)
+    subjects = combine(subjects, concepts(title, SUBJECTS))
+    if not subjects:
+        fallback = CATEGORY_SUBJECT.get(" ".join(words(category)))
+        subjects = (fallback,) if fallback else ()
+    return tuple(json.dumps(values, ensure_ascii=False) for values in (styles, subjects, combine(tags, (category, medium))))

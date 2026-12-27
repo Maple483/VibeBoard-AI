@@ -8,6 +8,7 @@ from urllib.error import HTTPError
 from PIL import Image, ImageOps
 
 from ..database import database, initialize
+from .metadata import gallery_metadata
 from .sources import DEFAULT_QUERIES, MuseumClient
 
 PUBLIC_DIR = Path(__file__).resolve().parents[2] / "frontend" / "public"
@@ -50,10 +51,11 @@ def persist_artwork(artwork, content, shape, public_dir, known_hashes=()):
                 return True
             image_id = db.execute("""
                 INSERT INTO images (title, artist, medium, category, url, attribution, source_url,
-                                    original_url, license, shape, position)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM images))
+                                    original_url, license, shape, styles, subjects, tags, position)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM images))
             """, (artwork.title, artwork.artist, artwork.medium, artwork.category, url, artwork.attribution,
-                  artwork.source_url, artwork.original_url, artwork.license, shape)).lastrowid
+                  artwork.source_url, artwork.original_url, artwork.license, shape,
+                  *gallery_metadata(artwork.title, artwork.medium, artwork.category))).lastrowid
             db.execute("INSERT INTO artwork_imports VALUES (?, ?, ?, ?)",
                        (artwork.source, artwork.source_id, image_id, fingerprint))
         finally:
