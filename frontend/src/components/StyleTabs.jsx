@@ -1,6 +1,7 @@
 import React, { useRef } from 'react'
+import { ART_STYLES } from '../discovery'
 
-const STYLES = ['', 'Mandala', 'Pencil Sketch', 'Oil Pastel', 'Watercolor', 'Acrylic', 'Digital Art']
+const STYLES = ['', ...ART_STYLES.map(item => item.name)]
 
 export function styleTabId(style) {
   return 'explore-style-tab-' + STYLES.indexOf(style)

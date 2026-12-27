@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  ArrowDownRight, ArrowLeft, ArrowUpRight, Bookmark, ChevronRight, Compass,
-  Grid2X2, Heart, House, Plus, Search, SlidersHorizontal, Sparkles, X,
+  ArrowDownRight, ArrowLeft, Bookmark, ChevronRight, Compass,
+  Grid2X2, Heart, House, Plus, Search, SlidersHorizontal, X,
 } from 'lucide-react'
 import { Gallery, Photo } from './components/Gallery'
 import Interests from './components/Interests'
@@ -9,6 +9,8 @@ import BoardDialog from './components/BoardDialog'
 import ImageDetail from './components/ImageDetail'
 import State from './components/State'
 import StyleTabs, { styleTabId } from './components/StyleTabs'
+import StyleDiscovery from './components/StyleDiscovery'
+import { ART_STYLES, exploreHash } from './discovery'
 import { api } from './services/api'
 
 const navigation = [
@@ -20,8 +22,16 @@ const navigation = [
 ]
 
 function readPage() {
-  const hash = window.location.hash.slice(1)
-  return /^moodboards\/\d+$/.test(hash) || navigation.some(item => item.id === hash) ? hash : 'home'
+  const [path, search] = window.location.hash.slice(1).split('?', 2)
+  const [section, boardId] = path.split('/')
+  if (path === 'explore') {
+    const params = new URLSearchParams(search)
+    const style = ART_STYLES.find(item => item.slug === params.get('style'))?.name ?? ''
+    return { section, style, query: (params.get('q') ?? '').trim().slice(0, 120) }
+  }
+  if (/^moodboards\/\d+$/.test(path)) return { section, boardId }
+  if (path === 'recommendations' || navigation.some(item => item.id === path)) return { section }
+  return { section: 'home' }
 }
 
 function Brand() {
@@ -36,9 +46,7 @@ function App() {
   const [profile, setProfile] = useState(null)
   const [startupError, setStartupError] = useState('')
   const [startupAttempt, setStartupAttempt] = useState(0)
-  const [query, setQuery] = useState('')
-  const [category, setCategory] = useState('')
-  const [style, setStyle] = useState('')
+  const [searchInput, setSearchInput] = useState(page.query ?? '')
   const [dialog, setDialog] = useState(null)
   const [imageId, setImageId] = useState(null)
   const [revision, setRevision] = useState(0)
@@ -49,17 +57,15 @@ function App() {
   const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(null)
   const [resource, setResource] = useState({ key: '', value: null, error: '' })
-  const section = page.split('/')[0]
-  const boardId = page.split('/')[1]
-  const isGallery = section === 'home' || section === 'explore'
+  const { section, boardId, query = '', style = '' } = page
+  const isHome = section === 'home'
+  const exploring = section === 'explore'
+  const recommending = section === 'recommendations'
+  const isGallery = exploring || recommending
   const isLikes = section === 'likes'
   const isImageList = isGallery || isLikes
-  const searching = Boolean(query.trim())
-  const recommending = section === 'home' && !searching
   const listingRevision = recommending ? recommendationRevision : revision
-  const categoryList = profile?.available
-  const activeStyle = section === 'explore' ? style : ''
-  const resourceKey = JSON.stringify([page, query, category, activeStyle, profile?.selected])
+  const resourceKey = JSON.stringify([section, boardId, query, style, profile?.selected])
   const current = resource.key === resourceKey ? resource : { value: null, error: '' }
   const learned = recommending && current.value?.find(image => image.recommendation_mode === 'learned')
 
@@ -72,12 +78,12 @@ function App() {
 
   useEffect(() => {
     const sync = () => {
-      setPage(readPage())
+      const next = readPage()
+      setPage(next)
+      setSearchInput(next.query ?? '')
       openDetail.current = null
       refreshOnClose.current = false
       setImageId(null)
-      setCategory('')
-      setQuery('')
       setActionError('')
       window.scrollTo(0, 0)
     }
@@ -86,13 +92,13 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!profile?.onboarded || section === 'interests') return
+    if (!profile?.onboarded || isHome || section === 'interests') return
     const controller = new AbortController()
     const load = async () => {
       try {
         let value
-        if (recommending) value = await api.recommendations(category, controller.signal)
-        else if (isGallery) value = await api.images({ q: query, category, style: activeStyle }, controller.signal)
+        if (recommending) value = await api.recommendations(controller.signal)
+        else if (exploring) value = await api.images({ q: query, style }, controller.signal)
         else if (isLikes) value = await api.likes(controller.signal)
         else value = boardId ? await api.board(boardId, controller.signal) : await api.boards()
         if (!controller.signal.aborted) setResource({ key: resourceKey, value, error: '' })
@@ -100,9 +106,9 @@ function App() {
         if (!controller.signal.aborted) setResource({ key: resourceKey, value: null, error: error.message })
       }
     }
-    const timeout = setTimeout(load, searching ? 180 : 0)
-    return () => { clearTimeout(timeout); controller.abort() }
-  }, [resourceKey, listingRevision, recommending, isGallery, isLikes, profile, section, query, category, activeStyle, searching, boardId])
+    load()
+    return () => controller.abort()
+  }, [resourceKey, listingRevision, recommending, exploring, isLikes, isHome, profile, section, query, style, boardId])
 
   useEffect(() => {
     if (!notice) return
@@ -111,11 +117,19 @@ function App() {
   }, [notice])
 
   function changePage(id) {
-    if (page === id) {
-      setCategory('')
-      setQuery('')
-      window.scrollTo(0, 0)
-    } else window.location.hash = id
+    const hash = '#' + id
+    if (window.location.hash === hash) window.scrollTo(0, 0)
+    else window.location.hash = hash
+  }
+
+  function search(event) {
+    event.preventDefault()
+    if (searchInput.trim() || exploring) window.location.hash = exploreHash(style, searchInput)
+  }
+
+  function clearSearch() {
+    setSearchInput('')
+    if (exploring && query) window.location.hash = exploreHash(style)
   }
 
   const refreshRecommendations = useCallback(() => {
@@ -196,8 +210,9 @@ function App() {
       }} /> : <p role="status">Loading VibeBoard…</p>}</div>}
   </div>
 
-  const emptyMessage = activeStyle ? 'Try another subject or choose All to search every style.'
-    : searching ? 'Try a different subject, title, or tag.' : 'Try another category.'
+  const emptyMessage = style ? 'Try another subject or choose All to search every style.'
+    : query ? 'Try a different subject, title, or tag.' : 'Try another art style.'
+  const pageLabel = recommending ? 'Recommended' : navigation.find(item => item.id === section)?.text
   return <div className="app-shell">
     <aside className="sidebar">
       <a href="#home" className="brand-link" aria-label="VibeBoard AI home"><Brand /></a>
@@ -214,49 +229,37 @@ function App() {
     <main className="workspace">
       <header className="topbar">
         <div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} />
-          <strong>{navigation.find(item => item.id === section)?.text}</strong></div>
-        {isGallery && <div className="search">
-          <Search size={18} />
-          <input type="search" value={query} maxLength={120} aria-label="Search images"
-            placeholder="Search by subject, title, or tag…" onChange={event => { setQuery(event.target.value); setCategory('') }} />
-          {query && <button type="button" className="icon-button" aria-label="Clear search" onClick={() => setQuery('')}><X size={16} /></button>}
-        </div>}
+          <strong>{pageLabel}</strong></div>
+        {(isHome || isGallery) && <form className="search" role="search" onSubmit={search}>
+          <input type="search" value={searchInput} maxLength={120} aria-label="Search subjects"
+            placeholder={style ? 'Search in ' + style + '…' : 'Search by subject…'}
+            onChange={event => setSearchInput(event.target.value)} />
+          {searchInput && <button type="button" className="icon-button" aria-label="Clear search" onClick={clearSearch}><X size={16} /></button>}
+          <button type="submit" className="icon-button search-submit" aria-label="Search"><Search size={18} /></button>
+        </form>}
         <button type="button" className="top-create" onClick={() => setDialog({})}><Plus size={18} /><span>New board</span></button>
       </header>
 
+      {isHome && <StyleDiscovery />}
+
       {isGallery && <div className="content">
-        {!searching && <section className="hero">
-          <Photo src="/photos/167698.jpg" alt="" eager />
-          <div className="hero-copy">
-            <span className="hero-kicker"><Sparkles size={14} /> {section === 'home' ? 'YOUR DAILY DISCOVERY' : 'THE FULL GALLERY'}</span>
-            <h1>{section === 'home' ? <>Find your<br />next vibe.</> : <>Follow your<br />curiosity.</>}</h1>
-            <p>{section === 'home' ? 'A visual feed shaped by what you love.' : 'Explore every category in the collection.'}</p>
-          </div>
-          <button type="button" className="hero-action" onClick={() => changePage(section === 'home' ? 'explore' : 'home')}>
-            {section === 'home' ? 'Explore all' : 'Back to home'} <ArrowUpRight size={17} />
-          </button>
-        </section>}
-        <div className="section-heading">
-          <div><h2>{searching ? 'Search results' : section === 'home' ? 'Recommended for you' : 'Explore the gallery'}</h2>
-            <p>{searching ? 'Results for “' + query.trim() + '”' : section === 'home' ? 'Shaped by your interests and what you explore.' : 'Find something worth saving.'}</p>
+        <div className="section-heading browse-heading">
+          <div>
+            <h1>{recommending ? 'Recommended for you' : query ? 'Search results' : style || 'Explore the gallery'}</h1>
+            {query && <p>Results for “{query}”{style && ' in ' + style}</p>}
             {recommending && current.value?.length > 0 && <span className="feed-mode" role="status">
               {learned ? 'Learned recommendations' : 'Adaptive baseline'}
               {learned?.recommendation_training_source === 'simulated' && ' · Demo model'}
             </span>}
           </div>
-          {!searching && section === 'home' && <button className="subtle-button" type="button" onClick={() => changePage('interests')}>
+          {recommending && <a className="subtle-button" href="#interests">
             <SlidersHorizontal size={16} /> Edit interests
-          </button>}
+          </a>}
         </div>
-        {section === 'explore' && <StyleTabs style={activeStyle} select={setStyle} />}
-        <div className="filters" aria-label="Filter by category">
-          {['', ...categoryList].map(item => <button key={item} className={category === item ? 'active' : ''} aria-pressed={category === item}
-            type="button" onClick={() => setCategory(item)}>{item || 'All categories'}</button>)}
-        </div>
+        {exploring && <StyleTabs style={style} select={selected => { window.location.hash = exploreHash(selected, query) }} />}
         {actionError && <p role="alert" className="error">{actionError}</p>}
-        <div id={section === 'explore' ? 'explore-style-results' : undefined}
-          role={section === 'explore' ? 'tabpanel' : undefined}
-          aria-labelledby={section === 'explore' ? styleTabId(activeStyle) : undefined}>
+        <div id={exploring ? 'explore-style-results' : undefined}
+          role={exploring ? 'tabpanel' : undefined} aria-labelledby={exploring ? styleTabId(style) : undefined}>
           <State error={current.error} loading={!current.value} retry={reload}
             empty={current.value?.length === 0 ? ['No images found', emptyMessage] : null}>
             {current.value && <Gallery images={current.value} onLike={updateImage}

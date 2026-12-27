@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Bookmark, Heart, Sparkles, X, ZoomIn } from 'lucide-react'
+import { artworkStyle } from '../discovery'
 import { api } from '../services/api'
 import { Photo } from './Gallery'
 import State from './State'
@@ -66,7 +67,7 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
               <div className="detail-info">
                 <p className="detail-category">{image.category} <span>·</span> {image.medium}</p>
                 <h1>{image.title}</h1>
-                {image.styles?.length > 0 && <p className="detail-styles">{image.styles.join(' · ')}</p>}
+                <p className="detail-styles">{artworkStyle(image)}</p>
                 {image.artist && <p className="detail-artist">{image.artist}</p>}
                 <a className="detail-credit" href={image.source_url} target="_blank" rel="noreferrer">{image.attribution}</a>
                 {image.license && <span className="detail-license"> · {image.license}</span>}
@@ -99,7 +100,7 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
                       aria-label={'Open ' + item.title}
                       onClick={() => open(item.id)}>
                       <Photo src={item.url} alt="" />
-                      <span>{item.title}</span>
+                      <span>{item.title}<small className="similar-style">{artworkStyle(item)}</small></span>
                     </button>)}</div>}
                 </State>
               </section>

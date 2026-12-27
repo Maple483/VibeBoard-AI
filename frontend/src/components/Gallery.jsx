@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Bookmark, Heart, ImageOff, X } from 'lucide-react'
+import { artworkStyle } from '../discovery'
 import useImpressions from '../hooks/useImpressions'
 
 export function Photo({ src, fallbackSrc, alt, className = '', eager = false, referrerPolicy, style, onLoad }) {
@@ -34,7 +35,8 @@ export function Gallery({ images, onLike, onSave, onRemove, onOpen, busy, onImpr
       <div className="pin-info">
         <div className="min-w-0">
           <h3>{image.title}</h3>
-          <p>{image.category} <span>·</span> <a href={image.source_url} target="_blank" rel="noreferrer">{image.attribution}</a></p>
+          <p className="pin-style">{artworkStyle(image)}</p>
+          {image.attribution && <a className="pin-credit" href={image.source_url} target="_blank" rel="noreferrer">{image.attribution}</a>}
         </div>
         <button type="button" className="icon-button" disabled={busy === image.id}
           aria-label={(onRemove ? 'Remove ' : 'Save ') + image.title}

@@ -49,13 +49,17 @@ The command processes the local gallery and stores 512-dimensional unit vectors,
 1. Open the site, choose interests if prompted, and click an image in the feed or in a moodboard.
 2. Review the larger preview and AI-generated tags. Select a similar image to open its detail. Likes and moodboard saves work from the detail view.
 3. To inspect ranking scores, open [the sample similarity endpoint](http://127.0.0.1:8000/api/images/775201/similar?limit=6). It returns up to six other images by cosine similarity. An existing image without an embedding returns an empty list. Its detail view remains available.
-4. Use Explore to browse by art style. Use Interests to edit the Home feed.
+4. Use Explore to browse by art style. Use Interests to edit your recommendation preferences.
 
 AI tags are suggestions from a controlled list of prompts. Their cosine scores are similarity measurements.
 
 ## Browse and search by style
 
-Open **Explore** and pick **All**, **Mandala**, **Pencil Sketch**, **Oil Pastel**, **Watercolor**, **Acrylic**, or **Digital Art**. The tabs scroll horizontally on mobile and support arrow keys. Enter a subject in the search box to keep both filters active. Try **Oil Pastel** with **mountains**, **Mandala** with **flower**, or **Digital Art** with **Cyberpunk City**. Select **All** to search the entire gallery, including reference photos.
+Home displays six visual art-style cards. Select one to open its gallery, then enter a subject and press Enter or select **Search** to search within that style. Try **Oil Pastel** with **mountains**, **Mandala** with **flower**, or **Digital Art** with **Cyberpunk City**.
+
+Search from Home to start across the whole gallery, including reference photos. The results offer art-style tabs that keep your search term as you narrow the results. Select **All** to clear the style filter. The tabs scroll horizontally on mobile and support arrow keys. Browser Back and bookmarked links restore the active style and search.
+
+Select **Recommended for you** on Home to open your adaptive or learned feed. **Interests** controls your recommendation preferences.
 
 The existing [image API](http://127.0.0.1:8000/api/images?style=Oil%20Pastel&q=mountains) accepts an optional case-insensitive style name and a search query. It searches titles, structured subjects, tags, artists, media, and categories. For recognized subject searches with no metadata matches, the API can compare a CLIP text vector with gallery embeddings from the same model revision. It enforces the selected style in both cases. Semantic results require generated gallery vectors and locally cached model weights. The API never downloads model files during search.
 
@@ -99,7 +103,7 @@ Use a unique ID and replace the sample attribution and URL with the artwork’s 
 
 ## Related tutorials
 
-Open an image in Home, Explore, or a moodboard. In **Related tutorials**, review the notice and select **Show tutorials**. The panel appears beside the artwork on desktop and below it on mobile. Try **Digital Oil Pastel Drawing of El Capitan** for mountain lessons or **Bob Figurante (DJ)** for a broader oil pastel technique. **Open on YouTube** opens a specific video in a new tab.
+Open an artwork from Explore, recommendations, Liked images, or a moodboard. In **Related tutorials**, review the notice and select **Show tutorials**. The panel appears beside the artwork on desktop and below it on mobile. Try **Digital Oil Pastel Drawing of El Capitan** for mountain lessons or **Bob Figurante (DJ)** for a broader oil pastel technique. **Open on YouTube** opens a specific video in a new tab.
 
 The demo works with no API key. The curated catalog contains direct videos verified against public YouTube metadata. YouTube may later remove a video or restrict it by region. Thumbnails and watch pages need internet access.
 
@@ -129,9 +133,9 @@ For a direct API check, open [the mountain image’s tutorial endpoint](http://1
 Phase 3 uses existing CLIP tags when available. Generating embeddings is optional for tutorial matching, and the commands above still enable similar images and AI tags. The offline tests also cover tutorial ranking, no-key behavior, cache expiry, invalid IDs, missing results, and YouTube failures.
 
 
-## Adaptive Home feed
+## Adaptive recommendations
 
-Home’s **Recommended for you** feed ranks gallery images using your selected interests and your activity on artwork with CLIP embeddings. The recommendations API includes an explanation for each ranked artwork. Home search and Explore still browse the catalog.
+Open **Recommended for you** from Home to see a feed that ranks gallery images using your selected interests and your activity on artwork with CLIP embeddings. The recommendations API includes an explanation for each ranked artwork. Home search and Explore still browse the catalog.
 
 - `backend/routes/recommendations.py` exposes `GET /api/recommendations?limit=20` and `POST /api/interactions`. Recommendations include an explanation and a relevance score. The displayed order also accounts for novelty and diversity.
 - SQLite records impressions, detail views, similar-image clicks, tutorial clicks, likes, unlikes, and saves with the local user ID, image ID, and server timestamp. The migration adds the event table without rewriting existing user data. The first recorded events are actions taken after the upgrade.
@@ -143,8 +147,8 @@ Home’s **Recommended for you** feed ranks gallery images using your selected i
 ### Demonstrate adaptation
 
 1. Generate the CLIP embeddings with the PowerShell command in the CLIP section above.
-2. Select **Fashion** in Interests. In a fresh demo profile, those images appear first on Home. The recommendation API includes the interest explanation.
-3. In **Explore**, find **The forest boardwalk**. Open it, like it, and save it to a moodboard. Close the detail and return to Home.
+2. Select **Fashion** in Interests. In a fresh demo profile, those images appear first in **Recommended for you**. The recommendation API includes the interest explanation.
+3. In **Explore**, find **The forest boardwalk**. Open it, like it, and save it to a moodboard. Close the detail and reopen **Recommended for you** from Home.
 4. Look for similar references such as **Into the woods** near the top. Its explanation can now reference the save. If you have an established history, repeat with a few related images for a clearer shift. Images you recently saw may appear later because of the novelty rule.
 
 The [recommendation endpoint](http://127.0.0.1:8000/api/recommendations?limit=20) can help compare the feed before and after.
@@ -176,7 +180,7 @@ flowchart LR
     U --> X["Normalized 32-dimensional vectors"]
     A --> X
     X --> D["Dot product · novelty and diversity re-ranking"]
-    D --> F["Home · Learned recommendations"]
+    D --> F["Learned recommendations"]
     B["Phase 4 adaptive ranker"] --> F
 ```
 
@@ -214,7 +218,7 @@ This run used 36 real CLIP vectors and **180 simulated users** with 3,600 events
 
 ### Verify in the browser
 
-Start the backend and frontend using the PowerShell commands under **Start the app**. With the trained checkpoint at its default location, like or save two distinct embedded artworks, such as **The forest boardwalk** and **Somewhere in the mountains**. Return to Home and look for **Learned recommendations**. A checkpoint trained on simulated histories also shows **Demo model**. The recommendations API includes the ranking mode for each card. A profile with insufficient positive history shows **Adaptive baseline**.
+Start the backend and frontend using the PowerShell commands under **Start the app**. With the trained checkpoint at its default location, like or save two distinct embedded artworks, such as **The forest boardwalk** and **Somewhere in the mountains**. Open **Recommended for you** from Home and look for **Learned recommendations**. A checkpoint trained on simulated histories also shows **Demo model**. The recommendations API includes the ranking mode for each card. A profile with insufficient positive history shows **Adaptive baseline**.
 
 To select a different checkpoint, set `VIBEBOARD_MODEL_PATH` in the backend terminal or the root `.env` before starting FastAPI. Run `evaluate_two_tower --checkpoint <path> --k 5` with the same database snapshot used for training when evaluating a custom path.
 
@@ -223,7 +227,7 @@ To select a different checkpoint, set `VIBEBOARD_MODEL_PATH` in the backend term
 
 Open an artwork to see the full image on the left and scroll through artwork information, tutorials, and similar images on the right. On phones those panels stack vertically. Click the large artwork to open the viewer and use its zoom controls. Close it with **Escape** or the close button. The viewer requests the original image and uses the local preview if the original is unavailable.
 
-**Liked images** uses the existing SQLite likes. Open, save, or unlike a card there. Home still ranks adaptively, and the recommendations endpoint returns scores and explanations for debugging.
+**Liked images** uses the existing SQLite likes. Open, save, or unlike a card there. The recommendations feed ranks adaptively, and its endpoint returns scores and explanations for debugging.
 
 Tutorial search uses the subject, medium, style, and technique from artwork metadata and CLIP suggestions. The full search phrase is the cache key. Live results retain YouTube's relative order after relevance filtering. Curated results prioritize precise subject and medium matches. Each list contains up to three distinct relevant videos.
 
