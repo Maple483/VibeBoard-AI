@@ -3,7 +3,7 @@ from time import time
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
-from ..artwork.metadata import ART_STYLES, DISCOVERY_STYLES, words
+from ..artwork.metadata import ART_STYLES, DISCOVERY_STYLES, PHOTO_MEDIA, concepts, words
 from ..artwork.search import metadata_match, semantic_results
 from ..database import DEMO_USER, database
 from ..recommendations.catalog import read_embeddings
@@ -53,7 +53,11 @@ def list_images(request, q="", category="", personalized=False, style="", ranked
         catalog = [image_data(row) for row in rows]
         candidates = catalog
         if supported_only:
-            candidates = [image for image in candidates if DISCOVERY_STYLES.keys() & set(image["styles"])]
+            candidates = [
+                image for image in candidates
+                if DISCOVERY_STYLES.keys() & set(image["styles"])
+                and not concepts(image["medium"], {"photograph": PHOTO_MEDIA})
+            ]
         if selected_style:
             candidates = [image for image in candidates if selected_style in image["styles"]]
         if not query and ranked:

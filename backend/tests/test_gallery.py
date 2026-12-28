@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from backend import database
 from backend.main import app
+from backend.routes.gallery import unique_artworks
 from backend.recommendations.discovery import mix_gallery, personal_slot
 
 
@@ -83,6 +84,33 @@ class GalleryTests(TestCase):
         searched = self.page(q="mountains")
         self.assertIsNone(searched["next_cursor"])
         self.assertEqual({image["id"] for image in searched["images"]}, {850001003, 850001004})
+
+    def test_all_hides_asset_copies_and_mislabeled_photos(self):
+        with database.database() as db:
+            db.execute("""
+                INSERT INTO images (id, title, category, url, attribution, source_url,
+                                    shape, position, medium, styles)
+                SELECT 999100001, title, category, url, attribution, source_url,
+                       shape, position + 1, medium, '["Line Art"]'
+                FROM images WHERE id = 850001001
+            """)
+            db.execute("UPDATE images SET styles = '[\"Sketching\"]' WHERE id = 1366919")
+        all_artwork = self.page()
+        self.assertIsNone(all_artwork["next_cursor"])
+        ids = {image["id"] for image in all_artwork["images"]}
+        self.assertEqual(len(ids & {850001001, 999100001}), 1)
+        self.assertNotIn(1366919, ids)
+        self.assertIn(999100001, {image["id"] for image in self.page(style="Line Art")["images"]})
+
+    def test_all_deduplicates_linked_fingerprints_and_aliases_in_order(self):
+        images = [
+            {"id": 1, "url": "/first.jpg", "original_url": "https://example.com/a.jpg"},
+            {"id": 2, "url": "/second.jpg", "original_url": "https://example.com/b.jpg"},
+            {"id": 3, "url": "/other.jpg", "original_url": "https://example.com/a.jpg"},
+            {"id": 4, "url": "/unrelated.jpg", "original_url": ""},
+        ]
+        result = unique_artworks(images, {2: {"same-content"}, 3: {"same-content"}})
+        self.assertEqual([image["id"] for image in result], [1, 4])
 
     def test_small_style_and_scoped_search(self):
         style = self.page(style="Sketching")
