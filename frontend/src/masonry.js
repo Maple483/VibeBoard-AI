@@ -1,3 +1,10 @@
+export function masonryColumns(width) {
+  if (width >= 1040) return 4
+  if (width >= 650) return 3
+  if (width >= 280) return 2
+  return 1
+}
+
 export function masonryPositions(heights, columns, gap) {
   const bottoms = Array(columns).fill(0)
   const positions = heights.map(height => {

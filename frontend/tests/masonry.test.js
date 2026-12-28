@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { masonryPositions } from '../src/masonry.js'
+import { masonryColumns, masonryPositions } from '../src/masonry.js'
 
 test('stack each card above the shortest available column with a consistent gap', () => {
   const heights = [225, 110, 150, 90, 320, 120, 70, 145, 200, 250]
@@ -27,4 +27,16 @@ test('appending a page preserves the positions of already measured cards', () =>
     assert.deepEqual(masonryPositions([...first, 120, 170], columns, 10).positions.slice(0, first.length), positions)
   }
   assert.equal(masonryPositions([], 3, 10).height, 0)
+})
+
+test('choose columns from the gallery space after sidebars and padding', () => {
+  assert.deepEqual([1200, 780, 620, 350, 250].map(masonryColumns), [4, 3, 2, 2, 1])
+  assert.deepEqual([1040, 1039, 650, 649, 280, 279].map(masonryColumns), [4, 3, 3, 2, 2, 1])
+})
+
+test('reflow a card whose title wraps or whose preview has a taller aspect ratio', () => {
+  const measured = masonryPositions([250, 102, 168, 130, 130, 82], 2, 8)
+  const expanded = masonryPositions([250, 102, 250, 130, 130, 82], 2, 8)
+  assert.notDeepEqual(expanded.positions, measured.positions)
+  assert.equal(expanded.positions[4].top, 368)
 })

@@ -35,7 +35,7 @@ function CardMedia({ image, onOpen, onLike, busy }) {
 
 export function Gallery({ images, onLike, onSave, onRemove, onOpen, busy, onImpression, impressionsPaused }) {
   const grid = useImpressions(images, onImpression, impressionsPaused)
-  useMasonry(grid, images)
+  useMasonry(grid, images.map(image => image.id).join(','))
   return <div className="gallery" ref={grid}>
     {images.map(image => <article key={image.id} className="pin">
       <CardMedia image={image} onOpen={onOpen} onLike={onLike} busy={busy} />

@@ -1,22 +1,28 @@
 import { useLayoutEffect } from 'react'
-import { masonryPositions } from '../masonry'
+import { masonryColumns, masonryPositions } from '../masonry'
 
-export default function useMasonry(ref, images) {
+export default function useMasonry(ref, artworkOrder) {
   useLayoutEffect(() => {
     const gallery = ref.current
     if (!gallery || !window.ResizeObserver) return
     const cards = [...gallery.children]
     let frame = 0
+    let layoutWidth = 0
+    let previousCardWidth = 0
 
     function layout() {
-      const width = gallery.clientWidth
+      const width = gallery.getBoundingClientRect().width
       if (!width) return
       const style = getComputedStyle(gallery)
-      const columns = Number(style.getPropertyValue('--gallery-columns'))
+      const columns = masonryColumns(width)
       const gap = Number.parseFloat(style.getPropertyValue('--gallery-gap'))
       const cardWidth = (width - gap * (columns - 1)) / columns
+      layoutWidth = width
       gallery.dataset.masonry = 'true'
-      for (const card of cards) card.style.width = cardWidth + 'px'
+      if (previousCardWidth !== cardWidth) {
+        for (const card of cards) card.style.width = cardWidth + 'px'
+        previousCardWidth = cardWidth
+      }
 
       const heights = cards.map(card => card.getBoundingClientRect().height)
       const result = masonryPositions(heights, columns, gap)
@@ -27,9 +33,14 @@ export default function useMasonry(ref, images) {
       gallery.style.height = result.height + 'px'
     }
 
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(layout)
+    const observer = new ResizeObserver(entries => {
+      const needsLayout = entries.some(entry =>
+        entry.target !== gallery || gallery.getBoundingClientRect().width !== layoutWidth)
+      if (!needsLayout || frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        layout()
+      })
     })
     layout()
     observer.observe(gallery)
@@ -38,5 +49,5 @@ export default function useMasonry(ref, images) {
       observer.disconnect()
       cancelAnimationFrame(frame)
     }
-  }, [ref, images])
+  }, [ref, artworkOrder])
 }

@@ -75,7 +75,7 @@ Typed searches use metadata and cached CLIP semantic matching when available. Th
 
 The existing two-tower model remains optional. Style preferences and observed subjects are blended with its scores at serving time. Generate embeddings for the new previews to enable CLIP similarity on them. Adding those vectors changes the embedded catalog signature, so retrain to use the two-tower model on the expanded catalog. Adaptive recommendations work before either step. The paging and mixing update itself requires no retraining or embedding regeneration for an unchanged gallery.
 
-The artwork grid stacks cards in responsive columns with small gaps and preserves the previews' natural aspect ratios. Card controls stay in reading order when scrolling and resizing. For the layout unit tests, run `node --test frontend/tests/masonry.test.js` from the repository root.
+The artwork grid stacks cards in the shortest available column, with compact gaps. It chooses columns from the space available beside the sidebar, preserves natural preview proportions, and recalculates spacing when images load or long titles wrap. Card controls stay in reading order when scrolling and resizing. For the layout unit tests, run `node --test frontend/tests/masonry.test.js` from the repository root.
 
 ### Bundled artwork
 
