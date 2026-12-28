@@ -323,3 +323,23 @@ body:has(.image-dialog[open]) { overflow: hidden; }
 .gallery-search { margin-bottom: 16px; }
 .gallery-search .search { width: min(100%, 480px); margin-left: 0; }
 .gallery-next { padding: 20px 0; text-align: center; }
+
+.artwork-editor { max-width: 850px; }
+.artwork-upload { display: grid; justify-items: start; gap: 8px; margin-bottom: 17px; }
+.artwork-upload label, .artwork-fields label { font-size: 14px; font-weight: 700; }
+.artwork-upload input { max-width: 100%; }
+.artwork-upload-preview { max-width: 100%; max-height: 300px; object-fit: contain; border-radius: 12px; background: #fff; }
+.artwork-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.artwork-fields label { display: grid; align-content: start; gap: 5px; min-width: 0; }
+.artwork-fields :is(input, select, textarea) {
+  background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; color: var(--ink); font-weight: 400;
+}
+.artwork-field-wide { grid-column: 1 / -1; }
+.artwork-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.artwork-suggestions { font-size: 13px; background: #ebf1e4; color: #364830; border-radius: 9px; padding: 9px 11px; }
+@media (max-width: 660px) {
+  .topbar { flex-wrap: wrap; }
+  .topbar .search { flex: 1 0 100%; order: 1; }
+  .upload-nav { margin-left: auto; }
+  .artwork-fields { grid-template-columns: minmax(0, 1fr); }
+}

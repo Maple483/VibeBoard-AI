@@ -1,10 +1,11 @@
 async function request(path, method = 'GET', body, signal, keepalive = false) {
   let response
   try {
+    const file = body instanceof Blob
     response = await fetch('/api' + path, {
       method, signal, keepalive,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
+      headers: body ? { 'Content-Type': file ? body.type : 'application/json' } : undefined,
+      body: file ? body : body ? JSON.stringify(body) : undefined,
     })
   } catch (error) {
     if (error.name === 'AbortError') throw error
@@ -21,6 +22,7 @@ async function request(path, method = 'GET', body, signal, keepalive = false) {
 }
 
 export const api = {
+  artworkSuggestions: (file, signal) => request('/community/suggestions', 'POST', file, signal),
   interests: () => request('/interests'),
   updateInterests: styles => request('/style-interests', 'PUT', { styles }),
   gallery: (params, signal) => request('/gallery?' + new URLSearchParams(params), 'GET', undefined, signal),

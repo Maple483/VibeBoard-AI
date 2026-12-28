@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowDownRight, ArrowLeft, Bookmark, ChevronRight,
-  Grid2X2, Heart, House, Plus, Search, SlidersHorizontal, X,
+  Grid2X2, Heart, House, Plus, Search, SlidersHorizontal, Upload, X,
 } from 'lucide-react'
 import { Gallery, Photo } from './components/Gallery'
 import Interests from './components/Interests'
@@ -10,6 +10,7 @@ import ImageDetail from './components/ImageDetail'
 import State from './components/State'
 import StyleTabs, { styleTabId } from './components/StyleTabs'
 import GalleryFeed from './components/GalleryFeed'
+import UploadArtwork from './components/UploadArtwork'
 import StyleDiscovery from './components/StyleDiscovery'
 import { GALLERY_STYLES, galleryHash } from './discovery'
 import { api } from './services/api'
@@ -30,7 +31,7 @@ function readPage() {
     return { section: 'gallery', style, query: (params.get('q') ?? '').trim().slice(0, 120) }
   }
   if (/^moodboards\/\d+$/.test(path)) return { section, boardId }
-  if (path === 'recommendations' || navigation.some(item => item.id === path)) return { section }
+  if (path === 'upload-artwork' || path === 'recommendations' || navigation.some(item => item.id === path)) return { section }
   return { section: 'home' }
 }
 
@@ -97,7 +98,7 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!profile?.onboarded || isHome || browsing || section === 'interests') return
+    if (!profile?.onboarded || isHome || browsing || section === 'interests' || section === 'upload-artwork') return
     const controller = new AbortController()
     const load = async () => {
       try {
@@ -219,7 +220,7 @@ function App() {
 
   const emptyMessage = style ? 'Try another subject or choose All to search every style.'
     : query ? 'Try a different subject, title, or tag.' : 'Try another art style.'
-  const pageLabel = browsing ? 'Gallery' : recommending ? 'Recommended' : navigation.find(item => item.id === section)?.text
+  const pageLabel = section === 'upload-artwork' ? 'Upload' : browsing ? 'Gallery' : recommending ? 'Recommended' : navigation.find(item => item.id === section)?.text
   const searchForm = <form className="search" role="search" onSubmit={search}>
           <input type="search" value={searchInput} maxLength={120} aria-label="Search subjects"
             placeholder={style ? 'Search in ' + style + '…' : 'Search by subject…'}
@@ -245,10 +246,12 @@ function App() {
         <div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} />
           <strong>{pageLabel}</strong></div>
         {(isHome || recommending) && searchForm}
+        <a className="subtle-button upload-nav" href="#upload-artwork"><Upload size={16} /> Upload Artwork</a>
         <button type="button" className="top-create" onClick={() => setDialog({})}><Plus size={18} /><span>New board</span></button>
       </header>
 
       {isHome && <StyleDiscovery />}
+      {section === "upload-artwork" && <UploadArtwork />}
 
       {isGallery && <div className="content">
         <div className="section-heading browse-heading">

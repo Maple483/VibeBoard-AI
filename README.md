@@ -44,6 +44,10 @@ The first run requires internet access for the checkpoint and processor files. T
 
 The command processes the local gallery and stores 512-dimensional unit vectors, image fingerprints, the model name and revision, and suggested tags with cosine scores. Rerun it after adding or replacing an asset. Entries that match the file bytes, model revision, and tag prompts are skipped. Individual unreadable files are reported, and a later run can resume from the images already stored.
 
+## Community artwork and AI autofill
+
+Select **Upload Artwork** to preview a JPG, PNG, or WebP. The upload limit is 8 MiB, with sides from 16 to 4096 pixels and at most 16 megapixels. Choose **Generate AI suggestions** to suggest a title, style, subject, medium, and tags. The fields remain editable, and low-confidence suggestions can be blank. Autofill requires the optional cached CLIP model. The preview and manual fields work before CLIP setup.
+
 ## Similar artwork and moodboard suggestions
 
 Open an artwork to see **Visually similar images** from the existing CLIP embeddings. The normal gallery, artwork details, and moodboards run without loading the CLIP model at startup.
