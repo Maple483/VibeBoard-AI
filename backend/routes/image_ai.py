@@ -41,12 +41,7 @@ def image_detail(image_id: ImageId):
 def similar_images(image_id: ImageId, limit: int = Query(6, ge=1, le=50)):
     with database() as db:
         require_image(db, image_id)
-        rows = db.execute(f"""
-            SELECT {IMAGE_COLUMNS}, e.vector FROM images i
-            JOIN image_embeddings e ON e.image_id = i.id
-            WHERE {MODEL_FILTER} ORDER BY i.position, i.id
-        """,
-            (DEMO_USER, MODEL_NAME, MODEL_REVISION)).fetchall()
+        rows = embedding_rows(db)
 
     query = next((decode_vector(row["vector"]) for row in rows if row["id"] == image_id), None)
     candidates = [row for row in rows if row["id"] != image_id]
@@ -58,6 +53,14 @@ def similar_images(image_id: ImageId, limit: int = Query(6, ge=1, le=50)):
     results = []
     for index in ranking:
         image = image_data(candidates[index])
-        del image["vector"]
+        del image["vector"], image["image_fingerprint"]
         results.append({**image, "similarity": float(scores[index])})
     return results
+
+
+def embedding_rows(db):
+    return db.execute(f"""
+        SELECT {IMAGE_COLUMNS}, e.vector, e.image_fingerprint FROM images i
+        JOIN image_embeddings e ON e.image_id = i.id
+        WHERE {MODEL_FILTER} ORDER BY i.position, i.id
+    """, (DEMO_USER, MODEL_NAME, MODEL_REVISION)).fetchall()

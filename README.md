@@ -44,14 +44,13 @@ The first run requires internet access for the checkpoint and processor files. T
 
 The command processes the local gallery and stores 512-dimensional unit vectors, image fingerprints, the model name and revision, and suggested tags with cosine scores. Rerun it after adding or replacing an asset. Entries that match the file bytes, model revision, and tag prompts are skipped. Individual unreadable files are reported, and a later run can resume from the images already stored.
 
-## Try similar images
+## Visual inspiration search
 
-1. Open the site, choose interests if prompted, and click an image in the feed or in a moodboard.
-2. Review the larger preview and AI-generated tags. Select a similar image to open its detail. Likes and moodboard saves work from the detail view.
-3. To inspect ranking scores, open [the sample similarity endpoint](http://127.0.0.1:8000/api/images/775201/similar?limit=6). It returns up to six other images by cosine similarity. An existing image without an embedding returns an empty list. Its detail view remains available.
-4. Open an art style card on Home to browse that style. Use Interests to edit your recommendation preferences.
+- Open an artwork and go to **Visually similar images**. **Full artwork** uses its stored CLIP embedding when available.
+- Choose **Select a region**, drag out a rectangle, then adjust its handle or sliders. Review the preview and choose **Search selected region**. **Reset region** selects the full image.
+- Choose **Visual search** in the navigation to upload a JPG, PNG, or WebP. Uploads must be still images, at most 8 MiB and 16 megapixels, with each side between 16 and 4096 pixels. Search processes the upload in memory. Use the suggested style, choose a style yourself, or select **Any art style**. An uncertain suggestion defaults to all styles.
 
-AI tags are suggestions from a controlled list of prompts. Their cosine scores are similarity measurements.
+Results put the reference's style first, followed by other styles. The selected artwork and exact duplicate gallery files are excluded. Results can open the same artwork details, including likes, moodboards and tutorials. Catalog images need compatible stored embeddings. Install CLIP and run the embedding command above if the gallery has none. Region and upload search use the cached model on demand. Existing current embeddings and compatible two-tower checkpoints are reusable.
 
 ## Browse and search by style
 

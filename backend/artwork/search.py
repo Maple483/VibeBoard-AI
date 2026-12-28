@@ -1,19 +1,14 @@
 import logging
-from functools import lru_cache
-from threading import Lock
 
+from ..image_ai.inference import inference_lock, local_encoder
 from .metadata import SUBJECTS, concepts, words
 
 logger = logging.getLogger(__name__)
-_encoder_lock = Lock()
 
 
-@lru_cache(maxsize=1)
 def text_encoder():
     try:
-        from ..image_ai.clip_encoder import CLIPEncoder
-
-        return CLIPEncoder(local_files_only=True, include_tags=False)
+        return local_encoder()
     except (ImportError, OSError, RuntimeError, ValueError):
         logger.debug("Cached CLIP text encoder unavailable. Using metadata search.")
         return None
@@ -45,7 +40,7 @@ def semantic_results(query, images, embeddings):
     candidates = [image for image in images if image["id"] in embeddings]
     if not candidates:
         return []
-    with _encoder_lock:
+    with inference_lock:
         encoder = text_encoder()
         if encoder is None:
             return []

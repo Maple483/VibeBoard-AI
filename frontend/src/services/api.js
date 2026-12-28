@@ -1,10 +1,11 @@
 async function request(path, method = 'GET', body, signal, keepalive = false) {
   let response
   try {
+    const upload = body instanceof Blob
     response = await fetch('/api' + path, {
       method, signal, keepalive,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
+      headers: body ? { 'Content-Type': upload ? body.type : 'application/json' } : undefined,
+      body: upload ? body : body ? JSON.stringify(body) : undefined,
     })
   } catch (error) {
     if (error.name === 'AbortError') throw error
@@ -27,7 +28,9 @@ export const api = {
   recommendations: signal => request('/recommendations', 'GET', undefined, signal),
   interaction: body => request('/interactions', 'POST', body, undefined, true),
   image: (id, signal) => request('/images/' + id, 'GET', undefined, signal),
-  similar: (id, signal) => request('/images/' + id + '/similar?limit=6', 'GET', undefined, signal),
+  visualArtwork: (id, signal) => request('/visual-search/images/' + id, 'GET', undefined, signal),
+  visualRegion: (id, region, signal) => request('/visual-search/images/' + id + '/region', 'POST', region, signal),
+  visualUpload: (file, style, signal) => request('/visual-search/upload?' + new URLSearchParams({ style }), 'POST', file, signal),
   tutorials: (id, signal) => request('/images/' + id + '/tutorials', 'GET', undefined, signal),
   like: (id, liked) => request('/images/' + id + '/like', liked ? 'DELETE' : 'PUT'),
   likes: signal => request('/likes', 'GET', undefined, signal),

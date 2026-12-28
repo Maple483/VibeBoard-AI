@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 
 from .database import initialize
-from .routes import gallery, image_ai, images, moodboards, recommendations, tutorials
+from .routes import gallery, image_ai, images, moodboards, recommendations, tutorials, visual_search
 from .tutorials.youtube import YouTubeSearch
 from .two_tower.features import DEFAULT_CHECKPOINT
 from .two_tower.serving import LearnedRecommender
@@ -44,3 +44,5 @@ app.include_router(image_ai.router, prefix="/api", tags=["Image understanding"])
 app.include_router(moodboards.router, prefix="/api", tags=["Moodboards"])
 app.include_router(tutorials.router, prefix="/api", tags=["Tutorials"])
 app.include_router(recommendations.router, prefix="/api", tags=["Recommendations"])
+
+app.include_router(visual_search.router, prefix="/api", tags=["Visual search"])

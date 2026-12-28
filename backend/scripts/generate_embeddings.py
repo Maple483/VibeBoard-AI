@@ -7,6 +7,7 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+from ..artwork.local_files import local_image_bytes
 from ..artwork.sources import SOURCES
 from ..database import database, initialize
 from ..image_ai.clip_encoder import CLIPEncoder
@@ -15,16 +16,6 @@ from ..image_ai.vectors import cosine_scores, normalize_vectors
 
 PUBLIC_DIR = Path(__file__).resolve().parents[2] / "frontend" / "public"
 logger = logging.getLogger(__name__)
-
-
-def local_image_bytes(url, public_dir):
-    if not url.startswith("/") or url.startswith("//"):
-        raise ValueError("Expected a local gallery URL.")
-    root = public_dir.resolve()
-    path = (root / url.removeprefix("/")).resolve()
-    if not path.is_relative_to(root):
-        raise ValueError("Image path is outside the gallery.")
-    return path.read_bytes()
 
 
 def generate_embeddings(public_dir=PUBLIC_DIR, encoder_factory=CLIPEncoder, imported_source=None):

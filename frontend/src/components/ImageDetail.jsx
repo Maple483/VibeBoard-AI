@@ -7,7 +7,7 @@ import State from './State'
 import RelatedTutorials from './RelatedTutorials'
 import ArtworkViewer from './ArtworkViewer'
 import useImageResource from '../hooks/useImageResource'
-import useImpressions from '../hooks/useImpressions'
+import ArtworkVisualSearch from './ArtworkVisualSearch'
 
 export default function ImageDetail({ imageId, close, open, onLike, onSave, busy, actionError, revision, notice, onInteraction, impressionsPaused }) {
   const modal = useRef(null)
@@ -16,8 +16,6 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
   const [viewing, setViewing] = useState(false)
   const lastViewed = useRef(null)
   const detail = useImageResource(imageId, api.image, revision)
-  const similar = useImageResource(imageId, api.similar)
-  const similarGrid = useImpressions(similar.value, onInteraction, impressionsPaused || viewing || !detail.value)
   const image = detail.value
   const viewedId = image?.id
 
@@ -89,21 +87,8 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
                 </div>
               </div>
               <RelatedTutorials imageId={image.id} onVideoClick={() => onInteraction(image.id, 'tutorial_click')} />
-              <section className="detail-similar" aria-labelledby="similar-heading">
-                <h2 id="similar-heading">Visually similar images</h2>
-                <State loading={!similar.value} error={similar.error} retry={similar.retry}
-                  empty={similar.value?.length === 0 ? ['No similar images yet', image.embedding_ready
-                    ? 'Other images need embeddings before they can be compared.'
-                    : 'This image has not been analyzed yet.'] : null}>
-                  {similar.value && <div className="similar-grid" ref={similarGrid}>{similar.value.map(item =>
-                    <button type="button" key={item.id} className="similar-card" data-impression-id={item.id}
-                      aria-label={'Open ' + item.title}
-                      onClick={() => open(item.id)}>
-                      <Photo src={item.url} alt="" />
-                      <span>{item.title}<small className="similar-style">{artworkStyle(item)}</small></span>
-                    </button>)}</div>}
-                </State>
-              </section>
+              <ArtworkVisualSearch key={image.id} image={image} open={open}
+                onInteraction={onInteraction} paused={impressionsPaused || viewing} />
             </div>
           </div>
           {viewing && <ArtworkViewer image={image} close={() => setViewing(false)} />}
