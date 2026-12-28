@@ -1,15 +1,21 @@
+export const ALL_STYLES = { name: '', slug: 'all', cover: 'styles/oil-pastel.jpg' }
 export const ART_STYLES = [
-  { name: 'Mandala', slug: 'mandala', cover: 'mandala.jpg' },
-  { name: 'Pencil Sketch', slug: 'pencil-sketch', cover: 'pencil.jpg' },
-  { name: 'Oil Pastel', slug: 'oil-pastel', cover: 'oil-pastel.jpg' },
-  { name: 'Watercolor', slug: 'watercolor', cover: 'watercolor.jpg' },
-  { name: 'Acrylic', slug: 'acrylic', cover: 'acrylic.jpg' },
-  { name: 'Digital Art', slug: 'digital-art', cover: 'digital.webp' },
+  { name: 'Cartoon', slug: 'cartoon', cover: 'discovery/cartoon.jpg' },
+  { name: 'Sketching', slug: 'sketching', cover: 'discovery/sketch.jpg' },
+  { name: 'Doodling', slug: 'doodling', cover: 'discovery/doodle.jpg' },
+  { name: 'Line Art', slug: 'line-art', cover: 'discovery/line.jpg' },
+  { name: 'Pop Art', slug: 'pop-art', cover: 'discovery/pop.jpg' },
+  { name: 'Architectural Drawing', slug: 'architectural-drawing', cover: 'discovery/architecture.jpg' },
+  { name: 'Fashion', slug: 'fashion', cover: 'discovery/fashion.jpg' },
 ]
+
+const legacyStyles = ['Mandala', 'Pencil Sketch', 'Oil Pastel', 'Watercolor', 'Acrylic', 'Digital Art']
+  .map(name => ({ name, slug: name.toLowerCase().replaceAll(' ', '-') }))
+export const GALLERY_STYLES = [...ART_STYLES, ...legacyStyles]
 
 export function exploreHash(style = '', query = '') {
   const params = new URLSearchParams()
-  const selected = ART_STYLES.find(item => item.name === style)
+  const selected = GALLERY_STYLES.find(item => item.name === style)
   if (selected) params.set('style', selected.slug)
   if (query.trim()) params.set('q', query.trim())
   return params.size ? '#explore?' + params.toString() : '#explore'

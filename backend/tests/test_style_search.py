@@ -80,6 +80,42 @@ class StyleSearchTests(unittest.TestCase):
         self.assertEqual([video["id"] for video in portrait], ["vxncxgXUStw"])
         self.assertEqual(portrait[0]["match_type"], "related_technique")
 
+    def test_style_onboarding_and_personalized_browse_without_clip(self):
+        self.assertFalse(self.client.get("/api/interests").json()["onboarded"])
+        self.assertEqual(self.client.put("/api/style-interests", json={"styles": ["All"]}).status_code, 422)
+        response = self.client.put("/api/style-interests", json={"styles": ["Sketching", "Cartoon"]})
+        response.raise_for_status()
+        profile = self.client.get("/api/interests").json()
+        self.assertEqual(set(profile["styles"]), {"Sketching", "Cartoon"})
+        self.assertTrue(profile["onboarded"])
+        ranked = lambda style: self.client.get("/api/images", params={"style": style, "ranked": True}).json()
+        self.assertTrue(set(ranked("All")[0]["styles"]) & set(profile["styles"]))
+        before = [image["id"] for image in ranked("Sketching")]
+        self.client.put("/api/images/850001003/like").raise_for_status()
+        after = [image["id"] for image in ranked("Sketching")]
+        self.assertLess(after.index(850001004), before.index(850001004))
+        self.assertEqual(set(before), set(after))
+        self.assertTrue(all("Sketching" in image["styles"] for image in ranked("Sketching")))
+        self.assertEqual(self.client.put("/api/style-interests", json={"styles": ["Fashion"]}).json()["styles"], ["Fashion"])
+        self.assertIn("Fashion", ranked("All")[0]["styles"])
+
+    def test_discovery_examples_and_tutorial_scope(self):
+        examples = [
+            ("Cartoon", "animals", 850001001),
+            ("Sketching", "mountains", 850001003),
+            ("Line Art", "flowers", 850001007),
+            ("Architectural Drawing", "buildings", 850001011),
+        ]
+        for style, subject, image_id in examples:
+            self.assertIn(image_id, {image["id"] for image in self.get(style, subject)})
+        self.assertIn(1366919, {image["id"] for image in self.get(q="mountains")})
+        self.assertNotIn(1366919, {image["id"] for image in self.get("Sketching")})
+        for image_id, expected in [(850001001, "MZQEkQbTrbE"), (850001009, "BMfE5I-ym6I"), (850001011, "kUNxVtS5D7c")]:
+            videos = self.client.get(f"/api/images/{image_id}/tutorials").json()["tutorials"]
+            self.assertIn(expected, {item["id"] for item in videos})
+            self.assertEqual(len(videos), len({item["id"] for item in videos}))
+            self.assertTrue(all(item["match_type"] == "exact" for item in videos))
+
     def test_migration_backfills_imported_metadata_and_keeps_saved_data(self):
         with database.database() as db:
             image = self.get("Pencil Sketch")[0]

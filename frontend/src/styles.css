@@ -62,8 +62,8 @@ a, button, input { -webkit-tap-highlight-color: transparent; }
 .style-card-media { aspect-ratio: 1.62; overflow: hidden; background: #e8ece2; }
 .style-card-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
 .style-card:hover img { transform: scale(1.035); }
-.style-card[data-style="pencil-sketch"] img { object-position: center 24%; }
-.style-card[data-style="watercolor"] img { object-position: center 35%; }
+.style-card[data-style="sketching"] img { object-position: center 24%; }
+.style-card[data-style="fashion"] img { object-position: center 35%; }
 .style-card-caption {
   display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 12px 14px;
   color: var(--ink); font-size: clamp(14px, 2vw, 19px); font-weight: 700; line-height: 1.25;

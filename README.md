@@ -55,17 +55,19 @@ AI tags are suggestions from a controlled list of prompts. Their cosine scores a
 
 ## Browse and search by style
 
-Home displays six visual art-style cards. Select one to open its gallery, then enter a subject and press Enter or select **Search** to search within that style. Try **Oil Pastel** with **mountains**, **Mandala** with **flower**, or **Digital Art** with **Cyberpunk City**.
+Home shows **All**, **Cartoon**, **Sketching**, **Doodling**, **Line Art**, **Pop Art**, **Architectural Drawing**, and **Fashion**. Open a card for a personalized gallery, or type a subject into the search bar. Home search spans the catalog. Gallery search keeps the selected style, and the style tabs keep the query. Try **Sketching** with **mountains**, **Cartoon** with **animals**, **Line Art** with **flowers**, or **Architectural Drawing** with **buildings**.
 
-Search from Home to start across the whole gallery, including reference photos. The results offer art-style tabs that keep your search term as you narrow the results. Select **All** to clear the style filter. The tabs scroll horizontally on mobile and support arrow keys. Browser Back and bookmarked links restore the active style and search.
+New users can select several styles and land in their personalized All gallery. Change these choices in **Interests**. The additive SQLite migration keeps existing category preferences and activity. Browse and recommendation ranking use selected styles, recent recorded subjects, and CLIP where available. Likes and saves carry more weight than views. Impressions provide a small novelty adjustment in style galleries. Drawing activity is absent from the ranking because the app does not record it.
 
-Select **Recommended for you** on Home to open your adaptive or learned feed. **Interests** controls your recommendation preferences.
+The [image API](http://127.0.0.1:8000/api/images?style=Sketching&q=mountains) accepts optional style and query parameters. Set `ranked=true` for personalized browsing without a query. Search checks metadata first, and when needed can use cached CLIP weights and compatible gallery embeddings. The search never downloads model weights.
 
-The existing [image API](http://127.0.0.1:8000/api/images?style=Oil%20Pastel&q=mountains) accepts an optional case-insensitive style name and a search query. It searches titles, structured subjects, tags, artists, media, and categories. For recognized subject searches with no metadata matches, the API can compare a CLIP text vector with gallery embeddings from the same model revision. It enforces the selected style in both cases. Semantic results require generated gallery vectors and locally cached model weights. The API never downloads model files during search.
+The existing two-tower model remains optional. Style preferences and observed subjects are blended with its scores at serving time. Generate embeddings for the new previews to enable CLIP similarity on them. Adding those vectors changes the embedded catalog signature, so retrain to use the two-tower model on the expanded catalog. Adaptive recommendations work before either step.
 
 ### Bundled artwork
 
-The catalog includes seven artwork previews with artist, source, license, medium, subject, and tags. A work can belong to multiple styles. On a fresh database the seven style tabs contain 43 total entries under **All**, 1 Mandala, 1 Pencil Sketch, 2 Oil Pastel, 1 Watercolor, 1 Acrylic, and 2 Digital Art. The Oil Pastel and Digital Art tabs share the digital El Capitan study. Museum imports add to these counts.
+The 14 additional Wikimedia Commons previews carry original links, artist credits, and licenses in `backend/gallery.json`. Local JPEG previews may be resized. A fresh SQLite gallery has 57 entries under **All**, including reference photos and artwork from earlier releases. Its discovery styles contain 2 Cartoon, 3 Sketching, 2 Doodling, 2 Line Art, 2 Pop Art, 2 Architectural Drawing, and 2 Fashion works. A work can belong to multiple styles. Museum imports can change these counts.
+
+The table below credits the seven previews from the earlier gallery release.
 
 | Artwork and source | Credit | License | Preview |
 | --- | --- | --- | --- |
@@ -147,7 +149,7 @@ Open **Recommended for you** from Home to see a feed that ranks gallery images u
 ### Demonstrate adaptation
 
 1. Generate the CLIP embeddings with the PowerShell command in the CLIP section above.
-2. Select **Fashion** in Interests. In a fresh demo profile, those images appear first in **Recommended for you**. The recommendation API includes the interest explanation.
+2. Select **Fashion** in Interests. In a fresh demo profile, these illustrations receive a boost in **Recommended for you**. The recommendation API includes the interest explanation.
 3. In **Explore**, find **The forest boardwalk**. Open it, like it, and save it to a moodboard. Close the detail and reopen **Recommended for you** from Home.
 4. Look for similar references such as **Into the woods** near the top. Its explanation can now reference the save. If you have an established history, repeat with a few related images for a clearer shift. Images you recently saw may appear later because of the novelty rule.
 

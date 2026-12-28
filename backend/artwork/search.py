@@ -43,7 +43,7 @@ def semantic_results(query, images, embeddings):
     # Use semantic retrieval only for recognizable subject phrases after metadata
     # yields no hits. Style membership is already enforced by the caller.
     candidates = [image for image in images if image["id"] in embeddings]
-    if not candidates or not concepts(query, SUBJECTS):
+    if not candidates:
         return []
     with _encoder_lock:
         encoder = text_encoder()
@@ -56,4 +56,5 @@ def semantic_results(query, images, embeddings):
             return []
     matches = [(float(embeddings[image["id"]] @ vector), image) for image in candidates]
     matches.sort(key=lambda result: -result[0])
-    return [image for score, image in matches[:8] if score >= 0.28]
+    threshold = 0.28 if concepts(query, SUBJECTS) else 0.31
+    return [image for score, image in matches[:8] if score >= threshold]

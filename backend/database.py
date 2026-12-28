@@ -49,6 +49,11 @@ def initialize():
                 sha256 TEXT NOT NULL UNIQUE,
                 PRIMARY KEY (source, source_id)
             );
+            CREATE TABLE IF NOT EXISTS style_interests (
+                user_id INTEGER NOT NULL REFERENCES users(id),
+                style TEXT NOT NULL,
+                PRIMARY KEY (user_id, style)
+            );
             CREATE TABLE IF NOT EXISTS interests (
                 user_id INTEGER REFERENCES users(id),
                 category TEXT NOT NULL,
@@ -115,3 +120,8 @@ def initialize():
             )
         db.execute("INSERT OR IGNORE INTO users (id, name) VALUES (?, ?)", (DEMO_USER, "Demo"))
         seed_images(db)
+        db.execute("""
+            UPDATE images SET styles = json_insert(styles, '$[#]', 'Sketching')
+            WHERE EXISTS (SELECT 1 FROM json_each(styles) WHERE value = 'Pencil Sketch')
+              AND NOT EXISTS (SELECT 1 FROM json_each(styles) WHERE value = 'Sketching')
+        """)

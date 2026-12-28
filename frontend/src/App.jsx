@@ -10,7 +10,7 @@ import ImageDetail from './components/ImageDetail'
 import State from './components/State'
 import StyleTabs, { styleTabId } from './components/StyleTabs'
 import StyleDiscovery from './components/StyleDiscovery'
-import { ART_STYLES, exploreHash } from './discovery'
+import { GALLERY_STYLES, exploreHash } from './discovery'
 import { api } from './services/api'
 
 const navigation = [
@@ -26,7 +26,7 @@ function readPage() {
   const [section, boardId] = path.split('/')
   if (path === 'explore') {
     const params = new URLSearchParams(search)
-    const style = ART_STYLES.find(item => item.slug === params.get('style'))?.name ?? ''
+    const style = GALLERY_STYLES.find(item => item.slug === params.get('style'))?.name ?? ''
     return { section, style, query: (params.get('q') ?? '').trim().slice(0, 120) }
   }
   if (/^moodboards\/\d+$/.test(path)) return { section, boardId }
@@ -64,8 +64,8 @@ function App() {
   const isGallery = exploring || recommending
   const isLikes = section === 'likes'
   const isImageList = isGallery || isLikes
-  const listingRevision = recommending ? recommendationRevision : revision
-  const resourceKey = JSON.stringify([section, boardId, query, style, profile?.selected])
+  const listingRevision = (recommending || (exploring && !query)) ? revision + recommendationRevision : revision
+  const resourceKey = JSON.stringify([section, boardId, query, style, profile?.styles])
   const current = resource.key === resourceKey ? resource : { value: null, error: '' }
   const learned = recommending && current.value?.find(image => image.recommendation_mode === 'learned')
 
@@ -98,7 +98,7 @@ function App() {
       try {
         let value
         if (recommending) value = await api.recommendations(controller.signal)
-        else if (exploring) value = await api.images({ q: query, style }, controller.signal)
+        else if (exploring) value = await api.images({ q: query, style, ranked: !query }, controller.signal)
         else if (isLikes) value = await api.likes(controller.signal)
         else value = boardId ? await api.board(boardId, controller.signal) : await api.boards()
         if (!controller.signal.aborted) setResource({ key: resourceKey, value, error: '' })
@@ -156,7 +156,7 @@ function App() {
   async function saveInterests(selected) {
     const updated = await api.updateInterests(selected)
     setProfile(updated)
-    changePage('home')
+    window.location.hash = exploreHash()
   }
 
   async function updateImage(image, remove = false) {

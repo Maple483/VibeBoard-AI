@@ -1,7 +1,7 @@
 import re
 from dataclasses import dataclass
 
-from ..artwork.metadata import CATEGORY_SUBJECT, PHOTO_MEDIA, SUBJECTS, combine, concepts, words
+from ..artwork.metadata import CATEGORY_SUBJECT, DISCOVERY_STYLES, PHOTO_MEDIA, SUBJECTS, combine, concepts, words
 
 
 @dataclass(frozen=True)
@@ -39,6 +39,9 @@ TECHNIQUES = {
     "impasto": ("impasto", "palette knife"),
 }
 STYLES = {
+    **{name.casefold(): aliases for name, aliases in DISCOVERY_STYLES.items()},
+    "architectural drawing": (*DISCOVERY_STYLES["Architectural Drawing"], "perspective"),
+    "sketching": (*DISCOVERY_STYLES["Sketching"], "pencil sketch", "draw with pencil"),
     "mandala": ("mandala", "mandalas"),
     "cyberpunk": ("cyberpunk", "neon", "neon lit"),
     "concept art": ("concept art", "environment design"),
@@ -106,6 +109,8 @@ def describe_artwork(image, tags):
     fallback = (CATEGORY_SUBJECT[category],) if category in CATEGORY_SUBJECT else ()
     # CLIP can refine a broad subject. The artwork's recorded subject takes precedence.
     required = declared if declared and declared != ("landscape",) else primary or declared or fallback
+    if {"cat", "dog", "bird", "rabbit"}.intersection(required):
+        required = tuple(subject for subject in required if subject != "animals")
     if required in ((), ("landscape",)) and extra:
         required = extra
     styles = combine(concepts(f"{metadata} {category}", STYLES), concepts(tag_text, STYLES))
@@ -114,6 +119,13 @@ def describe_artwork(image, tags):
         required_style = "mandala"
     if not required_style and "digital art" in mediums and "cyberpunk" in concepts(metadata, STYLES):
         required_style = "cyberpunk"
+    if not required_style:
+        priority = ("Cartoon", "Doodling", "Pop Art", "Architectural Drawing", "Fashion", "Line Art", "Sketching")
+        required_style = next((style.casefold() for style in priority if style in structured_styles), "")
+        if required_style == "sketching" and "Pencil Sketch" in structured_styles and "sketching" not in concepts(metadata, STYLES):
+            required_style = ""
+    if not required_style and "pencil" in mediums:
+        styles = tuple(style for style in styles if style != "sketching")
     return Artwork(
         mediums, combine(concepts(metadata, TECHNIQUES), concepts(tag_text, TECHNIQUES)),
         combine(required, declared, extra), styles, required,
@@ -139,12 +151,14 @@ def match_traits(artwork, video, *, related=False):
         return None
     medium = tuple(term for term in artwork.mediums if term in video_medium)
     subject = tuple(term for term in artwork.required_subjects if term in video_subjects)
-    if artwork.mediums and not medium:
+    discovery_style = artwork.required_style in {style.casefold() for style in DISCOVERY_STYLES}
+    specific_medium = {"watercolor", "oil pastel", "pastel", "oil painting", "acrylic", "gouache"}
+    if artwork.mediums and not medium and (not discovery_style or specific_medium.intersection(artwork.mediums)):
         return None
     if artwork.required_style and artwork.required_style not in video_styles:
         return None
     if related:
-        if not (medium or artwork.required_style) or subject:
+        if discovery_style or not (medium or artwork.required_style) or subject:
             return None
     elif not subject:
         return None

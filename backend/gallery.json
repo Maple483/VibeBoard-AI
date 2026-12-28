@@ -207,5 +207,289 @@
       "tower"
     ],
     "shape": 0
+  },
+  {
+    "id": 850001001,
+    "title": "Krazy Kat, December 18, 1919",
+    "artist": "George Herriman",
+    "medium": "Ink comic strip",
+    "category": "Fine Art",
+    "license": "Public domain",
+    "styles": [
+      "Cartoon"
+    ],
+    "subjects": [
+      "cat",
+      "animals"
+    ],
+    "tags": [],
+    "shape": 1,
+    "attribution": "George Herriman / Wikimedia Commons / Preview converted to JPEG",
+    "url": "/photos/discovery/cartoon.jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Krazy_Kat_18_Dec_1919.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Krazy_Kat_18_Dec_1919.jpg"
+  },
+  {
+    "id": 850001002,
+    "title": "Felix in Feline Follies",
+    "artist": "Pat Sullivan studio; animation by Otto Messmer",
+    "medium": "Hand-drawn animation frame",
+    "category": "Fine Art",
+    "license": "Public domain",
+    "styles": [
+      "Cartoon"
+    ],
+    "subjects": [
+      "cat",
+      "animals"
+    ],
+    "tags": [],
+    "shape": 2,
+    "attribution": "Pat Sullivan studio; animation by Otto Messmer / Wikimedia Commons / Preview converted to JPEG",
+    "url": "/photos/discovery/felix.jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Felix_1919.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/5/54/Felix_1919.jpg"
+  },
+  {
+    "id": 850001003,
+    "title": "Talloires, Lake Annecy",
+    "artist": "John Ruskin",
+    "medium": "Pen and pencil with wash and bodycolour",
+    "category": "Nature",
+    "license": "CC0 1.0",
+    "styles": [
+      "Sketching"
+    ],
+    "subjects": [
+      "mountain landscape",
+      "lake"
+    ],
+    "tags": [],
+    "shape": 2,
+    "attribution": "John Ruskin / Wikimedia Commons / Preview converted to JPEG",
+    "url": "/photos/discovery/sketch.jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:RuskinTalloires.JPG",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/b/ba/RuskinTalloires.JPG"
+  },
+  {
+    "id": 850001004,
+    "title": "Mountain Rock and Alpine Rose",
+    "artist": "John Ruskin",
+    "medium": "Pencil, ink, chalk, watercolor and bodycolour",
+    "category": "Nature",
+    "license": "Public domain",
+    "styles": [
+      "Sketching"
+    ],
+    "subjects": [
+      "mountain landscape",
+      "flowers"
+    ],
+    "tags": [],
+    "shape": 2,
+    "attribution": "John Ruskin / Wikimedia Commons / Preview converted to JPEG",
+    "url": "/photos/discovery/alpine.jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Mountain_Rock_and_Alpine_Rose.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Mountain_Rock_and_Alpine_Rose.jpg"
+  },
+  {
+    "id": 850001005,
+    "title": "Abstract Doodle",
+    "artist": "quinn.anya",
+    "medium": "Drawing on paper",
+    "category": "Fine Art",
+    "license": "CC BY-SA 2.0",
+    "styles": [
+      "Doodling"
+    ],
+    "subjects": [
+      "abstract pattern"
+    ],
+    "tags": [],
+    "shape": 2,
+    "attribution": "quinn.anya / Wikimedia Commons / Preview converted to JPEG",
+    "url": "/photos/discovery/doodle.jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Abstract_doodle_%284439078141%29.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/1/19/Abstract_doodle_%284439078141%29.jpg"
+  },
+  {
+    "id": 850001006,
+    "title": "Doodle Art",
+    "artist": "Redbull student",
+    "medium": "Drawing on paper",
+    "category": "Fine Art",
+    "license": "CC BY-SA 3.0",
+    "styles": [
+      "Doodling"
+    ],
+    "subjects": [
+      "abstract pattern"
+    ],
+    "tags": [],
+    "shape": 1,
+    "attribution": "Redbull student / Wikimedia Commons / Preview converted to JPEG",
+    "url": "/photos/discovery/doodle-two.jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Doodle01.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/66/Doodle01.jpg"
+  },
+  {
+    "id": 850001007,
+    "title": "Dogtooth Violet",
+    "artist": "Pearson Scott Foresman",
+    "medium": "Botanical drawing",
+    "category": "Nature",
+    "license": "Public domain",
+    "styles": [
+      "Line Art"
+    ],
+    "subjects": [
+      "flowers"
+    ],
+    "tags": [],
+    "shape": 1,
+    "attribution": "Pearson Scott Foresman / Wikimedia Commons / Preview converted to JPEG",
+    "url": "/photos/discovery/line.jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Dogtooth_violet_%28PSF%29.png",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/1/16/Dogtooth_violet_%28PSF%29.png"
+  },
+  {
+    "id": 850001008,
+    "title": "Dandelion",
+    "artist": "Pearson Scott Foresman",
+    "medium": "Botanical drawing",
+    "category": "Nature",
+    "license": "Public domain",
+    "styles": [
+      "Line Art"
+    ],
+    "subjects": [
+      "flowers"
+    ],
+    "tags": [],
+    "shape": 0,
+    "attribution": "Pearson Scott Foresman / Wikimedia Commons / Preview converted to JPEG",
+    "url": "/photos/discovery/line-two.jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Dandelion_%28PSF%29.png",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Dandelion_%28PSF%29.png"
+  },
+  {
+    "id": 850001009,
+    "title": "Uriel Jones",
+    "artist": "Aimee Stevland",
+    "medium": "Digital illustration",
+    "category": "Portraits",
+    "license": "CC BY-SA 4.0",
+    "styles": [
+      "Pop Art"
+    ],
+    "subjects": [
+      "portrait"
+    ],
+    "tags": [],
+    "shape": 0,
+    "attribution": "Aimee Stevland / Wikimedia Commons / Preview converted to JPEG",
+    "url": "/photos/discovery/pop.jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Uriel_Jones_Illustration.png",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/7/74/Uriel_Jones_Illustration.png"
+  },
+  {
+    "id": 850001010,
+    "title": "Pop Art",
+    "artist": "Modestemerem",
+    "medium": "Illustration",
+    "category": "Fine Art",
+    "license": "CC BY 4.0",
+    "styles": [
+      "Pop Art"
+    ],
+    "subjects": [],
+    "tags": [],
+    "shape": 0,
+    "attribution": "Modestemerem / Wikimedia Commons / Preview converted to JPEG",
+    "url": "/photos/discovery/pop-two.jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Pop_art.png",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/3/38/Pop_art.png"
+  },
+  {
+    "id": 850001011,
+    "title": "Architectural Fantasy with Colossal Arcaded Facade",
+    "artist": "Giovanni Battista Piranesi",
+    "medium": "Pen and ink drawing",
+    "category": "Architecture",
+    "license": "Public domain",
+    "styles": [
+      "Architectural Drawing"
+    ],
+    "subjects": [
+      "architecture"
+    ],
+    "tags": [],
+    "shape": 2,
+    "attribution": "Giovanni Battista Piranesi / Wikimedia Commons / Preview converted to JPEG",
+    "url": "/photos/discovery/architecture.jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Piranesi.Baroque_fantasy001.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/f/f3/Piranesi.Baroque_fantasy001.jpg"
+  },
+  {
+    "id": 850001012,
+    "title": "View of the Colosseum",
+    "artist": "Giovanni Battista Piranesi",
+    "medium": "Etching",
+    "category": "Architecture",
+    "license": "Public domain",
+    "styles": [
+      "Architectural Drawing"
+    ],
+    "subjects": [
+      "architecture"
+    ],
+    "tags": [],
+    "shape": 2,
+    "attribution": "Giovanni Battista Piranesi / Wikimedia Commons / Preview converted to JPEG",
+    "url": "/photos/discovery/architecture-two.jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Piranesi_Kolosseum.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/9/9e/Piranesi_Kolosseum.jpg"
+  },
+  {
+    "id": 850001013,
+    "title": "Il a ete prime (Silk Gown)",
+    "artist": "Javier Gojé",
+    "medium": "Fashion plate",
+    "category": "Fashion",
+    "license": "Public domain",
+    "styles": [
+      "Fashion"
+    ],
+    "subjects": [
+      "fashion",
+      "gown"
+    ],
+    "tags": [],
+    "shape": 1,
+    "attribution": "Javier Gojé / Wikimedia Commons / Preview converted to JPEG",
+    "url": "/photos/discovery/fashion.jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Gazette_du_Bon_Ton_fashion_plate_1914.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Gazette_du_Bon_Ton_fashion_plate_1914.jpg"
+  },
+  {
+    "id": 850001014,
+    "title": "Vous dites... Cancan II",
+    "artist": "Charles Martin",
+    "medium": "Fashion plate",
+    "category": "Fashion",
+    "license": "Public domain",
+    "styles": [
+      "Fashion"
+    ],
+    "subjects": [
+      "fashion",
+      "dress"
+    ],
+    "tags": [],
+    "shape": 1,
+    "attribution": "Charles Martin / Wikimedia Commons / Preview converted to JPEG",
+    "url": "/photos/discovery/fashion-two.jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Vousditescancanii.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/9/93/Vousditescancanii.jpg"
   }
 ]

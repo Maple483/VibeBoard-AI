@@ -1,6 +1,6 @@
 import React from 'react'
 import { ArrowUpRight } from 'lucide-react'
-import { ART_STYLES, exploreHash } from '../discovery'
+import { ALL_STYLES, ART_STYLES, exploreHash } from '../discovery'
 import { Photo } from './Gallery'
 
 export default function StyleDiscovery() {
@@ -13,10 +13,10 @@ export default function StyleDiscovery() {
       <a className="subtle-button" href="#recommendations">Recommended for you <ArrowUpRight size={15} /></a>
     </div>
     <ul className="style-card-grid">
-      {ART_STYLES.map(({ name, slug, cover }) => <li key={slug}>
+      {[ALL_STYLES, ...ART_STYLES].map(({ name, slug, cover }) => <li key={slug}>
         <a className="style-card" href={exploreHash(name)} data-style={slug}>
-          <div className="style-card-media"><Photo src={'/photos/styles/' + cover} alt="" /></div>
-          <div className="style-card-caption"><span>{name}</span><ArrowUpRight aria-hidden="true" size={18} /></div>
+          <div className="style-card-media"><Photo src={'/photos/' + cover} alt="" /></div>
+          <div className="style-card-caption"><span>{name || 'All'}</span><ArrowUpRight aria-hidden="true" size={18} /></div>
         </a>
       </li>)}
     </ul>

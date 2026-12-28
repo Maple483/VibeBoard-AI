@@ -2,7 +2,17 @@ import json
 import re
 import unicodedata
 
+DISCOVERY_STYLES = {
+    "Cartoon": ("cartoon", "comic drawing", "comic strip"),
+    "Sketching": ("sketch", "sketching", "graphite", "pencil drawing"),
+    "Doodling": ("doodle", "doodles", "doodling"),
+    "Line Art": ("line art", "line drawing", "contour drawing"),
+    "Pop Art": ("pop art",),
+    "Architectural Drawing": ("architectural drawing", "architectural sketch", "building perspective"),
+    "Fashion": ("fashion illustration", "fashion drawing", "fashion plate", "fashion sketch", "croquis"),
+}
 ART_STYLES = {
+    **DISCOVERY_STYLES,
     "Mandala": ("mandala", "mandalas"),
     "Pencil Sketch": ("pencil", "graphite"),
     "Oil Pastel": ("oil pastel", "oil pastels"),
@@ -14,6 +24,11 @@ PHOTO_MEDIA = ("photography", "photograph", "gelatin silver", "albumen print", "
               "photographic", "stereograph")
 
 SUBJECTS = {
+    "cat": ("cat", "cats", "feline", "kitten", "kittens"),
+    "dog": ("dog", "dogs", "puppy", "puppies"),
+    "bird": ("bird", "birds", "sparrow", "songbird"),
+    "rabbit": ("rabbit", "rabbits", "bunny"),
+    "animals": ("animal", "animals", "wildlife", "pets"),
     "mountain landscape": ("mountain", "mountains", "mountainous", "alpine", "ridgeline", "treeline"),
     "forest": ("forest", "trees", "woods", "boardwalk"),
     "lake": ("lake", "lakes", "shoreline", "reflections", "waterfront"),
@@ -30,6 +45,7 @@ SUBJECTS = {
     "seascape": ("seascape", "ocean", "sea", "coast", "sailing", "ships"),
     "landscape": ("landscape", "landscapes", "scenery", "horizon", "nature"),
     "still life": ("still life",),
+    "abstract pattern": ("abstract pattern", "abstract doodle", "doodle patterns"),
     "geometric pattern": ("geometric", "geometry", "radial", "symmetry"),
 }
 CATEGORY_SUBJECT = {
@@ -60,7 +76,11 @@ def gallery_metadata(title, medium, category, *, styles=(), subjects=(), tags=()
     style_mediums = {name: aliases for name, aliases in ART_STYLES.items() if name != "Mandala"}
     inferred = concepts(medium, style_mediums) + concepts(title + " " + medium, {"Mandala": ART_STYLES["Mandala"]})
     styles = () if photograph else combine((item for item in styles if item in ART_STYLES), inferred)
+    if "Pencil Sketch" in styles:
+        styles = combine(styles, ("Sketching",))
     subjects = combine(subjects, concepts(title, SUBJECTS))
+    if "cat" in subjects:
+        subjects = combine(subjects, ("animals",))
     if not subjects:
         fallback = CATEGORY_SUBJECT.get(" ".join(words(category)))
         subjects = (fallback,) if fallback else ()

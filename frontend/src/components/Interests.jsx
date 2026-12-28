@@ -2,13 +2,10 @@ import React, { useState } from 'react'
 import { Check, ArrowRight, Sparkles } from 'lucide-react'
 import { Photo } from './Gallery'
 
-const covers = {
-  Fashion: 2466756, Space: 1252890, Nature: 775201, Cyberpunk: 315191,
-  'Luxury Interiors': 1571460, 'Cozy Cafés': 302899,
-}
+import { ART_STYLES } from '../discovery'
 
 export default function Interests({ profile, onSave }) {
-  const [selected, setSelected] = useState(profile.selected)
+  const [selected, setSelected] = useState(profile.styles)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   async function submit(event) {
@@ -22,15 +19,15 @@ export default function Interests({ profile, onSave }) {
 
   return <form className="interest-page" onSubmit={submit}>
     <div className="welcome-icon"><Sparkles size={23} /></div>
-    <h1>{profile.onboarded ? 'Your interests' : 'What inspires you?'}</h1>
-    <p>Pick the subjects you want to see in your home feed.</p>
+    <h1>{profile.onboarded ? 'Your art style interests' : 'What art styles are you interested in?'}</h1>
+    <p>Choose the styles you want to see more often.</p>
     <div className="interest-grid">
-      {profile.available.map(category => {
-        const active = selected.includes(category)
-        return <button type="button" key={category} className={'interest-tile ' + (active ? 'selected' : '')}
-          aria-pressed={active} onClick={() => setSelected(active ? selected.filter(item => item !== category) : [...selected, category])}>
-          <Photo src={covers[category] ? '/photos/' + covers[category] + '.jpg' : profile.covers?.[category]} alt="" />
-          <span className="tile-label">{category}</span>
+      {ART_STYLES.map(({ name, cover }) => {
+        const active = selected.includes(name)
+        return <button type="button" key={name} className={'interest-tile ' + (active ? 'selected' : '')}
+          aria-pressed={active} onClick={() => setSelected(active ? selected.filter(item => item !== name) : [...selected, name])}>
+          <Photo src={'/photos/' + cover} alt="" />
+          <span className="tile-label">{name}</span>
           <span className="tile-check">{active && <Check size={16} />}</span>
         </button>
       })}

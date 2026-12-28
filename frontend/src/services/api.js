@@ -20,7 +20,7 @@ async function request(path, method = 'GET', body, signal, keepalive = false) {
 
 export const api = {
   interests: () => request('/interests'),
-  updateInterests: categories => request('/interests', 'PUT', { categories }),
+  updateInterests: styles => request('/style-interests', 'PUT', { styles }),
   images: (params, signal) => request('/images?' + new URLSearchParams(params), 'GET', undefined, signal),
   recommendations: signal => request('/recommendations', 'GET', undefined, signal),
   interaction: body => request('/interactions', 'POST', body, undefined, true),

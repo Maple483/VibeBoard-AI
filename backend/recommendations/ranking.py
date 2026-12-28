@@ -69,8 +69,24 @@ def why(image, interest, preference, embeddings, catalog, settings):
     return "Included to give you more of the gallery to explore."
 
 
+def subject_affinity(events, catalog, now, settings):
+    affinity = Counter()
+    total = 0.0
+    start = now - settings.history_days * DAY
+    for event in active_signals((event for event in events if start <= event.occurred_at <= now), settings.weights):
+        subjects = catalog.get(event.image_id, {}).get("subjects", ())
+        if not subjects:
+            continue
+        weight = settings.weights[event.kind] * 2 ** ((event.occurred_at - now) / (settings.half_life_days * DAY))
+        total += weight
+        for subject in subjects:
+            affinity[subject] += weight
+    return {subject: weight / max(settings.full_signal_weight, total) for subject, weight in affinity.items()}
+
+
 def rank_images(images, embeddings, events, interests, now, limit, *,
-                category="", settings=DEFAULTS, learned_scores=None, learned_source=None):
+                category="", settings=DEFAULTS, learned_scores=None, learned_source=None,
+                styles=(), candidate_ids=None, browse=False):
     learned_scores = learned_scores or {}
     catalog = {image["id"]: image for image in images}
     preference = build_preference(events, embeddings, now, settings)
@@ -78,14 +94,25 @@ def rank_images(images, embeddings, events, interests, now, limit, *,
     seen_since = now - settings.seen_days * DAY
     seen = {event.image_id for event in events if seen_since <= event.occurred_at <= now}
     candidates = [image for image in images if not category or image["category"] == category]
+    if candidate_ids is not None:
+        candidates = [image for image in candidates if image["id"] in candidate_ids]
+    affinity = subject_affinity(events, catalog, now, settings)
     scores = {}
+    style_matches = {}
     for image in candidates:
         image_id = image["id"]
         interest = image["category"] in interests
         similarity = max(0.0, float(embeddings[image_id] @ preference.vector)) if preference and image_id in embeddings else 0
-        scores[image_id] = (1 - share) * interest + share * similarity
+        scores[image_id] = (1 - share) * interest * (0.25 if styles else 1) + share * similarity
+        style_matches[image_id] = next((style for style in image.get("styles", ()) if style in styles), None)
+        subject_score = max((affinity.get(subject, 0) for subject in image.get("subjects", ())), default=0)
+        metadata_score = 0.55 * bool(style_matches[image_id]) + 0.48 * subject_score
+        scores[image_id] += metadata_score
         if image_id in learned_scores:
-            scores[image_id] = (1 + learned_scores[image_id]) / 2
+            scores[image_id] = (1 + learned_scores[image_id]) / 2 + 0.35 * metadata_score
+
+    if browse:
+        return sorted(candidates, key=lambda image: -(scores[image["id"]] - 0.05 * (image["id"] in seen)))[:limit]
 
     # A recently seen image can fill an open slot in a small gallery or category.
     fresh = [image for image in candidates if image["id"] not in seen]
@@ -121,6 +148,8 @@ def rank_images(images, embeddings, events, interests, now, limit, *,
                 "The two-tower model ranked this artwork using your interests and recent activity."
                 if learned else why(image, image["category"] in interests, preference, embeddings, catalog, settings)
             )
+            if not learned and style_matches[image["id"]]:
+                reason = f"Matches your interest in {style_matches[image['id']]}."
             results.append({
                 **image,
                 "recommendation_score": round(scores[image["id"]], 6),

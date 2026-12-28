@@ -10,7 +10,7 @@ from ..recommendations.catalog import read_embeddings
 from ..recommendations.events import read_history, record_event
 from ..recommendations.ranking import rank_images
 from ..recommendations.settings import DAY, DEFAULTS
-from .images import IMAGE_SELECT, image_data, require_image
+from .images import IMAGE_SELECT, image_data, require_image, selected_styles
 
 router = APIRouter()
 
@@ -40,6 +40,7 @@ def recommendations(request: Request, response: Response, limit: int = Query(20,
         interests = {row["category"] for row in db.execute(
             "SELECT category FROM interests WHERE user_id = ?", (DEMO_USER,)
         )}
+        styles = selected_styles(db)
         embeddings = read_embeddings(db)
         history = read_history(db, DEMO_USER, now - max(DEFAULTS.history_days, DEFAULTS.seen_days) * DAY, now)
 
@@ -47,4 +48,4 @@ def recommendations(request: Request, response: Response, limit: int = Query(20,
         images, embeddings, history, interests, now, category=category
     )
     return rank_images(images, embeddings, history, interests, now, limit, category=category,
-                       learned_scores=scores, learned_source=source)
+                       learned_scores=scores, learned_source=source, styles=styles)
