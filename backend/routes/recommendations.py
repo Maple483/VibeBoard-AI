@@ -10,6 +10,7 @@ from ..recommendations.catalog import read_embeddings
 from ..recommendations.events import read_history, record_event
 from ..recommendations.ranking import rank_images
 from ..recommendations.settings import DAY, DEFAULTS
+from ..recommendations.training_consent import training_scope
 from .images import IMAGE_SELECT, image_data, require_image, selected_styles
 
 router = APIRouter()
@@ -45,10 +46,11 @@ def recommendations(request: Request, response: Response, limit: int = Query(20,
         pending = {row["image_id"] for row in db.execute("SELECT image_id FROM community_artworks")
                    if row["image_id"] not in embeddings}
         images = [image for image in images if image["id"] not in pending]
+        scope = training_scope(db)
         history = read_history(db, DEMO_USER, now - max(DEFAULTS.history_days, DEFAULTS.seen_days) * DAY, now)
 
     scores, source = request.app.state.learned_recommender.score(
-        images, embeddings, history, interests, now, category=category
+        images, embeddings, history, interests, now, category=category, scope=scope
     )
     return rank_images(images, embeddings, history, interests, now, limit, category=category,
                        learned_scores=scores, learned_source=source, styles=styles)

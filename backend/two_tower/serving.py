@@ -7,6 +7,7 @@ import numpy as np
 from .features import MIN_POSITIVE_IMAGES, POSITIVES, catalog_signature, image_features, user_features
 from ..recommendations.ranking import active_signals
 from ..recommendations.settings import DAY, DEFAULTS
+from ..recommendations.training_consent import TRAINING_POLICY
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +40,7 @@ class LearnedRecommender:
                                    type(error).__name__)
             return self.loaded
 
-    def score(self, images, embeddings, events, interests, now, *, category=""):
+    def score(self, images, embeddings, events, interests, now, *, category="", scope=None):
         recent = [event for event in events if now - DEFAULTS.history_days * DAY <= event.occurred_at <= now]
         active = {event.image_id for event in active_signals(recent, POSITIVES) if event.image_id in embeddings}
         available = [image for image in images if image["id"] in embeddings
@@ -54,7 +55,16 @@ class LearnedRecommender:
             import torch
 
             model, training = checkpoint
-            signature = catalog_signature(images, embeddings)
+            policy = training.get("training_policy")
+            training_images = images
+            if policy is not None:
+                if scope is None or policy != TRAINING_POLICY:
+                    return {}, None
+                eligible, consenting = scope
+                if training["source"] == "stored" and tuple(training.get("consenting_users", ())) != consenting:
+                    return {}, None
+                training_images = [image for image in images if image["id"] in eligible]
+            signature = catalog_signature(training_images, embeddings)
             if training.get("catalog_signature") != signature:
                 warning = (self.stamp, signature)
                 if self.warned_catalog != warning:

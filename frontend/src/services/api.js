@@ -18,7 +18,7 @@ async function request(path, method = 'GET', body, signal, keepalive = false) {
     error.status = response.status
     throw error
   }
-  return response.json()
+  return response.status === 204 ? null : response.json()
 }
 
 function publishArtwork(body, progress) {
@@ -41,6 +41,10 @@ function publishArtwork(body, progress) {
 
 export const api = {
   publishArtwork,
+  myArtwork: signal => request('/community/mine', 'GET', undefined, signal),
+  editArtwork: (id, metadata) => request('/community/' + id, 'PATCH', metadata),
+  deleteArtwork: id => request('/community/' + id, 'DELETE'),
+  setInteractionTraining: allowed => request('/community/interaction-training', 'PUT', { allowed }),
   artworkSuggestions: (file, signal) => request('/community/suggestions', 'POST', file, signal),
   interests: () => request('/interests'),
   updateInterests: styles => request('/style-interests', 'PUT', { styles }),

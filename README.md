@@ -58,6 +58,22 @@ If CLIP is cached, publishing creates a compatible embedding and related AI tags
 
 Embedded uploads can enter recommendations and similar-image results. Phase 4 continues working for catalog changes. Phase 5 uses its existing compatibility check and falls back to adaptive ranking if it needs a new checkpoint.
 
+### My Artwork and training consent
+
+Open **My Artwork** to change metadata, license, or training permission, or delete a publication after confirming. Deletion removes just that artwork and its links and interactions. The app still uses one shared local demo identity. Ownership checks separate SQLite user IDs, but true multi-user ownership requires authentication before exposing this app to other users.
+
+Publishing permission and training consent are separate. Artwork training is off by default, and the separate **My Artwork** consent for recorded interactions is also off by default. Offline training and evaluation use public-domain/CC0 catalog references and uploads explicitly opted in. Stored datasets also exclude interactions from users who have not opted in and interactions on artwork outside the eligible catalog. AI suggestions are retained separately from the published, reviewed metadata. Phase 4 personalization continues to work locally regardless of training consent.
+
+After generating embeddings, train and evaluate a new Phase 5 checkpoint with fixed seed 42. These commands use simulated interactions. They do not use recorded interactions.
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.scripts.train_two_tower --history simulated --seed 42 --output models/vibeboard-consent.pt
+.\.venv\Scripts\python.exe -m backend.scripts.evaluate_two_tower --checkpoint models/vibeboard-consent.pt --k 5
+$env:VIBEBOARD_MODEL_PATH = "models/vibeboard-consent.pt"
+```
+
+For stored histories, use `--history stored` after opting in and collecting enough eligible likes and saves over separate time periods. Evaluation verifies the same eligible dataset snapshot. Restart FastAPI in the terminal with the checkpoint environment variable. If catalog embeddings or relevant permissions change, the app falls back safely and you can train a fresh checkpoint. Uploads never start training.
+
 ## Similar artwork and moodboard suggestions
 
 Open an artwork to see **Visually similar images** from the existing CLIP embeddings. The normal gallery, artwork details, and moodboards run without loading the CLIP model at startup.

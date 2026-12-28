@@ -7,7 +7,8 @@ import numpy as np
 
 from .. import database as store
 from ..recommendations.catalog import read_embeddings
-from ..recommendations.events import Event, read_history
+from ..recommendations.events import Event
+from ..recommendations.training_consent import eligible_history, training_scope
 from ..recommendations.settings import DAY
 from .features import POSITIVES, FeatureSpec, prior_interests, user_features
 
@@ -20,6 +21,8 @@ class Dataset:
     embeddings: dict
     histories: list
     source: str
+    eligible_only: bool = False
+    consenting_users: tuple = ()
 
     @property
     def signature(self):
@@ -63,21 +66,23 @@ def load_dataset(source, seed, users):
     try:
         with store.database() as db:
             db.execute("BEGIN")
-            embeddings = read_embeddings(db)
+            eligible, users_with_consent = training_scope(db)
+            embeddings = {image_id: vector for image_id, vector in read_embeddings(db).items() if image_id in eligible}
             images = [dict(row) for row in db.execute("""
                 SELECT id, title, category, medium FROM images ORDER BY position, id
             """) if row["id"] in embeddings]
             histories = []
             if source == "stored":
-                histories = [(read_history(db, row["id"], 0, float("inf")), None)
-                             for row in db.execute("SELECT id FROM users ORDER BY id")]
+                histories = eligible_history(db, embeddings, users_with_consent)
+                if not any(events for events, _ in histories):
+                    raise ValueError("No eligible recorded interactions. Opt in and interact with eligible artwork, or use simulated histories.")
     except OperationalError as error:
         raise ValueError("Start the app once and generate CLIP embeddings before training.") from error
     if len(images) < 10:
-        raise ValueError("At least 10 compatible gallery embeddings are required for training and evaluation.")
+        raise ValueError("At least 10 eligible and compatible gallery embeddings are required for training and evaluation.")
     if source == "simulated":
         histories = simulated_histories(images, embeddings, seed, users)
-    return Dataset(images, embeddings, histories, source)
+    return Dataset(images, embeddings, histories, source, True, users_with_consent)
 
 
 def split_boundaries(histories):

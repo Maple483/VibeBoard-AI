@@ -10,6 +10,7 @@ from ..recommendations.catalog import read_embeddings
 from ..recommendations.events import read_history, record_event
 from ..recommendations.ranking import rank_images
 from ..recommendations.settings import DAY, DEFAULTS
+from ..recommendations.training_consent import training_scope
 from ..schemas import InterestUpdate, StyleInterestUpdate
 from ..seed import CATEGORIES
 
@@ -63,6 +64,7 @@ def list_images(request, q="", category="", personalized=False, style="", ranked
         if not query and ranked:
             now = time()
             embeddings = read_embeddings(db)
+            scope = training_scope(db)
             history = read_history(db, DEMO_USER, now - DEFAULTS.history_days * DAY, now)
             styles = selected_styles(db)
             categories = {row["category"] for row in db.execute(
@@ -78,7 +80,7 @@ def list_images(request, q="", category="", personalized=False, style="", ranked
     if query:
         return semantic_results(query, candidates, embeddings)
     scores, source = request.app.state.learned_recommender.score(
-        catalog, embeddings, history, categories, now, category=category
+        catalog, embeddings, history, categories, now, category=category, scope=scope
     )
     return rank_images(catalog, embeddings, history, categories, now, len(candidates),
                        styles=styles, candidate_ids={image["id"] for image in candidates},

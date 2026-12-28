@@ -10,6 +10,7 @@ def train(data, args):
     from torch.nn import functional as F
 
     from ..two_tower.dataset import build_examples, split_boundaries
+    from ..recommendations.training_consent import TRAINING_POLICY
     from ..two_tower.features import FeatureSpec, catalog_signature, image_features
     from ..two_tower.model import TwoTower
 
@@ -74,6 +75,10 @@ def train(data, args):
         "temperature": temperature, "learning_rate": 0.001, "batch_size": args.batch_size,
         "epochs": args.epochs, "patience": args.patience,
     }
+    if data.eligible_only:
+        training["training_policy"] = TRAINING_POLICY
+        if data.source == "stored":
+            training["consenting_users"] = list(data.consenting_users)
     return model, training
 
 

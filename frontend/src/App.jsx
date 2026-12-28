@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  ArrowDownRight, ArrowLeft, Bookmark, ChevronRight,
+  ArrowDownRight, ArrowLeft, Bookmark, ChevronRight, Images,
   Grid2X2, Heart, House, Plus, Search, SlidersHorizontal, Upload, X,
 } from 'lucide-react'
 import { Gallery, Photo } from './components/Gallery'
@@ -10,6 +10,7 @@ import ImageDetail from './components/ImageDetail'
 import State from './components/State'
 import StyleTabs, { styleTabId } from './components/StyleTabs'
 import GalleryFeed from './components/GalleryFeed'
+import MyArtwork from './components/MyArtwork'
 import UploadArtwork from './components/UploadArtwork'
 import StyleDiscovery from './components/StyleDiscovery'
 import { GALLERY_STYLES, galleryHash } from './discovery'
@@ -19,6 +20,7 @@ const navigation = [
   { id: 'home', text: 'Home', Icon: House },
   { id: 'likes', text: 'Liked images', Icon: Heart },
   { id: 'moodboards', text: 'Moodboards', Icon: Bookmark },
+  { id: 'my-artwork', text: 'My Artwork', Icon: Images },
   { id: 'interests', text: 'Interests', Icon: SlidersHorizontal },
 ]
 
@@ -98,7 +100,7 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!profile?.onboarded || isHome || browsing || section === 'interests' || section === 'upload-artwork') return
+    if (!profile?.onboarded || isHome || browsing || section === 'interests' || section === 'upload-artwork' || section === 'my-artwork') return
     const controller = new AbortController()
     const load = async () => {
       try {
@@ -252,6 +254,7 @@ function App() {
 
       {isHome && <StyleDiscovery />}
       {section === "upload-artwork" && <UploadArtwork open={openImage} />}
+      {section === "my-artwork" && <MyArtwork open={openImage} />}
 
       {isGallery && <div className="content">
         <div className="section-heading browse-heading">

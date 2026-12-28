@@ -8,7 +8,8 @@ from ..database import DB_PATH, database
 from ..image_ai.settings import EMBEDDING_DIM
 from ..image_ai.vectors import normalize_vectors
 from ..recommendations.catalog import read_embeddings
-from ..recommendations.events import Event, read_history
+from ..recommendations.events import Event
+from ..recommendations.training_consent import eligible_history, training_scope
 from ..recommendations.ranking import active_signals, rank_images
 from ..recommendations.settings import DAY
 
@@ -123,10 +124,13 @@ def stored_data():
         migrated = db.execute("SELECT 1 FROM sqlite_master WHERE name = 'interaction_events'").fetchone()
         if not migrated:
             return [], {}, []
-        images = [dict(row) for row in db.execute("SELECT id, title, category FROM images ORDER BY position, id")]
-        embeddings = read_embeddings(db)
-        histories = [(read_history(db, row["id"], 0, float("inf")), None)
-                     for row in db.execute("SELECT id FROM users")]
+        eligible, consenting = training_scope(db)
+        images = [dict(row) for row in db.execute("SELECT id, title, category FROM images ORDER BY position, id")
+                  if row["id"] in eligible]
+        embeddings = {i: vector for i, vector in read_embeddings(db).items() if i in eligible}
+        histories = eligible_history(db, eligible, consenting)
+        if not any(events for events, _ in histories):
+            raise ValueError("No eligible recorded interactions. Opt in first or use simulated histories.")
     return images, embeddings, histories
 
 

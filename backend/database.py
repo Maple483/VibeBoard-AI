@@ -42,6 +42,10 @@ def initialize():
                 position INTEGER NOT NULL,
                 medium TEXT NOT NULL DEFAULT 'Photography'
             );
+            CREATE TABLE IF NOT EXISTS training_interaction_consents (
+                user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                opted_in_at TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS community_artworks (
                 image_id INTEGER PRIMARY KEY REFERENCES images(id) ON DELETE CASCADE,
                 owner_id INTEGER NOT NULL REFERENCES users(id),
@@ -52,6 +56,7 @@ def initialize():
                 published_at TEXT NOT NULL,
                 sharing_confirmed INTEGER NOT NULL CHECK (sharing_confirmed = 1),
                 ai_suggestions TEXT,
+                allow_training INTEGER NOT NULL DEFAULT 0 CHECK (allow_training IN (0, 1)),
                 embedding_status TEXT NOT NULL CHECK (embedding_status IN ('pending', 'ready'))
             );
             CREATE INDEX IF NOT EXISTS community_by_owner ON community_artworks (owner_id, image_id);
@@ -118,6 +123,10 @@ def initialize():
         """)
         # Serialize the migration and seed so concurrent startup or CLI runs can share the database.
         db.execute("BEGIN IMMEDIATE")
+        community_columns = {row["name"] for row in db.execute("PRAGMA table_info(community_artworks)")}
+        if "allow_training" not in community_columns:
+            db.execute("ALTER TABLE community_artworks ADD COLUMN allow_training INTEGER NOT NULL DEFAULT 0 "
+                       "CHECK (allow_training IN (0, 1))")
         columns = {row["name"] for row in db.execute("PRAGMA table_info(images)")}
         for name, default in (("medium", "Photography"), ("artist", ""), ("original_url", ""), ("license", "")):
             if name not in columns:

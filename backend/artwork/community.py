@@ -6,6 +6,7 @@ from secrets import randbits
 from typing import Annotated
 from uuid import uuid4
 
+from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints, field_validator
 
 from PIL import Image
@@ -41,6 +42,7 @@ class ArtworkMetadata(BaseModel):
     artist: str = Field(min_length=1, max_length=80)
     license: str = Field(min_length=1, max_length=80)
     sharing_confirmed: StrictBool
+    allow_training: StrictBool = False
 
     @field_validator("style")
     @classmethod
@@ -116,10 +118,57 @@ def publish_artwork(owner_id, publication, image_data):
         """, (image_id, *metadata_values(metadata), f"/api/community/media/{key}.jpg", shape))
         db.execute("""
             INSERT INTO community_artworks (image_id, owner_id, storage_key, image_bytes, subject, description,
-                                            published_at, sharing_confirmed, ai_suggestions, embedding_status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, 'pending')
+                                            published_at, sharing_confirmed, ai_suggestions, allow_training, embedding_status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, 'pending')
         """, (image_id, owner_id, key, content, metadata.subject, metadata.description, now,
-              publication.ai_suggestions.model_dump_json() if publication.ai_suggestions else None))
+              publication.ai_suggestions.model_dump_json() if publication.ai_suggestions else None,
+              metadata.allow_training))
         if encoded is not None:
             write_embedding(db, image_id, sha256(content).hexdigest(), *encoded)
     return {"id": image_id, "style": metadata.style, "embedding_status": "ready" if encoded is not None else "pending"}
+
+
+def require_owned(db, owner_id, image_id):
+    if db.execute("SELECT 1 FROM community_artworks WHERE owner_id = ? AND image_id = ?",
+                  (owner_id, image_id)).fetchone() is None:
+        raise HTTPException(404, "Published artwork not found.")
+
+
+def owned_artwork(db, owner_id):
+    rows = db.execute("""
+        SELECT i.id, i.title, i.styles, c.subject, i.medium, c.description, i.tags, i.artist, i.license, i.url,
+               c.published_at, c.sharing_confirmed, c.allow_training, c.embedding_status
+        FROM community_artworks c JOIN images i ON i.id = c.image_id
+        WHERE c.owner_id = ? ORDER BY c.published_at DESC, i.id DESC
+    """, (owner_id,))
+    artworks = []
+    for row in rows:
+        artwork = dict(row)
+        artwork["style"] = json.loads(artwork.pop("styles"))[0]
+        artwork["tags"] = json.loads(artwork["tags"])
+        for flag in ("allow_training", "sharing_confirmed"):
+            artwork[flag] = bool(artwork[flag])
+        artworks.append(artwork)
+    return artworks
+
+
+def update_artwork(owner_id, image_id, metadata):
+    with database() as db:
+        db.execute("BEGIN IMMEDIATE")
+        require_owned(db, owner_id, image_id)
+        db.execute("""
+            UPDATE images SET title=?, category=?, medium=?, artist=?, attribution=?, license=?,
+                              styles=?, subjects=?, tags=? WHERE id=?
+        """, (*metadata_values(metadata), image_id))
+        db.execute("UPDATE community_artworks SET subject=?, description=?, allow_training=? WHERE image_id=?",
+                   (metadata.subject, metadata.description, metadata.allow_training, image_id))
+
+
+def delete_artwork(owner_id, image_id):
+    with database() as db:
+        db.execute("BEGIN IMMEDIATE")
+        require_owned(db, owner_id, image_id)
+        db.execute("DELETE FROM moodboard_images WHERE image_id=?", (image_id,))
+        db.execute("DELETE FROM likes WHERE image_id=?", (image_id,))
+        db.execute("DELETE FROM interaction_events WHERE image_id=?", (image_id,))
+        db.execute("DELETE FROM images WHERE id=?", (image_id,))

@@ -1,14 +1,18 @@
 from base64 import b64decode
 from binascii import Error
+from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from pydantic import ValidationError
+from pydantic import BaseModel, StrictBool, ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from ..artwork.community import MAX_PUBLISH_BYTES, Publication, publish_artwork
-from ..database import DEMO_USER, database
+from ..artwork.community import (
+    MAX_PUBLISH_BYTES, ArtworkMetadata, Publication, delete_artwork, owned_artwork, publish_artwork, update_artwork,
+)
 from ..artwork.uploads import MAX_IMAGE_BYTES, read_artwork, read_limited, suggest_metadata
+from ..database import DEMO_USER, database
+from .image_ai import ImageId
 
 router = APIRouter(prefix="/community")
 
@@ -46,3 +50,37 @@ def media(key: UUID):
         raise HTTPException(404, "Artwork image not found.")
     return Response(row["image_bytes"], media_type="image/jpeg",
                     headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
+
+
+class InteractionConsent(BaseModel):
+    allowed: StrictBool
+
+
+@router.get("/mine")
+def mine(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    with database() as db:
+        allowed = db.execute("SELECT 1 FROM training_interaction_consents WHERE user_id=?", (DEMO_USER,)).fetchone()
+        return {"artworks": owned_artwork(db, DEMO_USER), "interaction_training": bool(allowed)}
+
+
+@router.put("/interaction-training")
+def interaction_consent(consent: InteractionConsent):
+    with database() as db:
+        if consent.allowed:
+            db.execute("INSERT OR IGNORE INTO training_interaction_consents VALUES (?, ?)",
+                       (DEMO_USER, datetime.now(timezone.utc).isoformat()))
+        else:
+            db.execute("DELETE FROM training_interaction_consents WHERE user_id=?", (DEMO_USER,))
+    return {"allowed": consent.allowed}
+
+
+@router.patch("/{image_id}")
+def edit(image_id: ImageId, metadata: ArtworkMetadata):
+    update_artwork(DEMO_USER, image_id, metadata)
+    return {"updated": True}
+
+
+@router.delete("/{image_id}", status_code=204)
+def remove(image_id: ImageId):
+    delete_artwork(DEMO_USER, image_id)

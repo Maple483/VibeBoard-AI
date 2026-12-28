@@ -65,6 +65,7 @@ def generate_embeddings(public_dir=PUBLIC_DIR, encoder_factory=CLIPEncoder, impo
         top_tags = sorted(range(len(scores)), key=lambda index: -scores[index])[:TAG_COUNT]
 
         with database() as db:
+            db.execute("BEGIN IMMEDIATE")
             if not db.execute("SELECT 1 FROM images WHERE id = ?", (image["id"],)).fetchone():
                 continue
             write_embedding(db, image["id"], fingerprint, vector,

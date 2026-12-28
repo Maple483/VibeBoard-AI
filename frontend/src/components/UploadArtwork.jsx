@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import { GALLERY_STYLES, galleryHash } from '../discovery'
 import { api } from '../services/api'
@@ -8,12 +8,14 @@ const FILE_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', we
 const LICENSES = ['All rights reserved (display permission)', 'CC BY 4.0', 'CC BY-SA 4.0', 'CC0 1.0']
 
 export function ArtworkFields({ fields, update, disabled }) {
+  const styleId = useId()
+  const licenseId = useId()
   return <fieldset className="artwork-fields" disabled={disabled}>
     <label>Title<input required maxLength={120} value={fields.title} onChange={e => update('title', e.target.value)} /></label>
-    <label>Art style<select required value={fields.style} onChange={e => update('style', e.target.value)}>
+    <div className="artwork-field"><label htmlFor={styleId}>Art style</label><select id={styleId} required value={fields.style} onChange={e => update('style', e.target.value)}>
       <option value="">Choose an art style</option>
       {GALLERY_STYLES.map(({ name }) => <option key={name}>{name}</option>)}
-    </select></label>
+    </select></div>
     <label>Subject<input required maxLength={100} value={fields.subject} onChange={e => update('subject', e.target.value)} /></label>
     <label>Medium<input maxLength={100} value={fields.medium} onChange={e => update('medium', e.target.value)} /></label>
     <label className="artwork-field-wide">Description<textarea rows={4} maxLength={1200}
@@ -21,17 +23,24 @@ export function ArtworkFields({ fields, update, disabled }) {
     <label className="artwork-field-wide">Tags<input maxLength={360} placeholder="Separate tags with commas"
       value={fields.tags} onChange={e => update('tags', e.target.value)} /></label>
     <label>Artist display name<input required maxLength={80} value={fields.artist} onChange={e => update('artist', e.target.value)} /></label>
-    <label>License / sharing permission<select required value={fields.license} onChange={e => update('license', e.target.value)}>
+    <div className="artwork-field"><label htmlFor={licenseId}>License / sharing permission</label><select id={licenseId} required value={fields.license} onChange={e => update('license', e.target.value)}>
       <option value="">Choose a license</option>
       {LICENSES.map(license => <option key={license}>{license}</option>)}
-    </select></label>
+    </select></div>
   </fieldset>
 }
 
-export function artworkPayload(fields, sharingConfirmed) {
+export function TrainingCheckbox({ allowed, change, disabled }) {
+  return <label className="sharing-permission artwork-training">
+    <input type="checkbox" checked={allowed} disabled={disabled} onChange={event => change(event.target.checked)} />
+    I give permission for this artwork and its metadata to be used for model training and evaluation.
+  </label>
+}
+
+export function artworkPayload(fields, sharingConfirmed, allowTraining = false) {
   const tags = [...new Set(fields.tags.split(',').map(tag => tag.trim()).filter(Boolean))]
   if (tags.length > 12 || tags.some(tag => tag.length > 40)) throw new Error('Use up to 12 tags, each at most 40 characters.')
-  return { ...fields, tags, sharing_confirmed: sharingConfirmed }
+  return { ...fields, tags, sharing_confirmed: sharingConfirmed, allow_training: allowTraining }
 }
 
 function base64(file) {
@@ -51,6 +60,7 @@ export default function UploadArtwork({ open }) {
   const [working, setWorking] = useState(false)
   const [error, setError] = useState('')
   const [sharing, setSharing] = useState(false)
+  const [training, setTraining] = useState(false)
   const [progress, setProgress] = useState(null)
   const [published, setPublished] = useState(null)
   const input = useRef(null)
@@ -72,6 +82,7 @@ export default function UploadArtwork({ open }) {
     pending.current?.abort()
     setWorking(false)
     setSharing(false)
+    setTraining(false)
     setPublished(null)
     setSuggestions(null)
     setFields(EMPTY)
@@ -112,7 +123,7 @@ export default function UploadArtwork({ open }) {
     setError('')
     setProgress(0)
     try {
-      const metadata = artworkPayload(fields, sharing)
+      const metadata = artworkPayload(fields, sharing, training)
       const result = await api.publishArtwork({
         metadata, image_base64: await base64(file), mime: file.type, ai_suggestions: suggestions,
       }, setProgress)
@@ -131,6 +142,7 @@ export default function UploadArtwork({ open }) {
     <div className="artwork-actions artwork-publish">
       <button type="button" className="primary" onClick={() => open(published.id)}>View artwork</button>
       <a className="subtle-button" href={galleryHash(published.style)}>Open {published.style} gallery</a>
+      <a className="subtle-button" href="#my-artwork">My Artwork</a>
       <button type="button" className="subtle-button" onClick={() => select()}>Upload another artwork</button>
     </div>
   </section>
@@ -159,6 +171,7 @@ export default function UploadArtwork({ open }) {
       <input type="checkbox" required checked={sharing} disabled={progress !== null} onChange={event => setSharing(event.target.checked)} />
       I own this artwork or have permission to publish it under the selected license.
     </label>
+    <TrainingCheckbox allowed={training} change={setTraining} disabled={progress !== null} />
     <div className="artwork-actions artwork-publish">
       <button className="primary" type="submit" disabled={!file || !sharing || working || progress !== null}>Publish artwork</button>
       {progress !== null && <span role="status">{progress < 100 ? 'Uploading ' + progress + '%' : 'Preparing artwork and CLIP embedding…'}</span>}
