@@ -42,6 +42,19 @@ def initialize():
                 position INTEGER NOT NULL,
                 medium TEXT NOT NULL DEFAULT 'Photography'
             );
+            CREATE TABLE IF NOT EXISTS community_artworks (
+                image_id INTEGER PRIMARY KEY REFERENCES images(id) ON DELETE CASCADE,
+                owner_id INTEGER NOT NULL REFERENCES users(id),
+                storage_key TEXT NOT NULL UNIQUE,
+                image_bytes BLOB NOT NULL,
+                subject TEXT NOT NULL,
+                description TEXT NOT NULL,
+                published_at TEXT NOT NULL,
+                sharing_confirmed INTEGER NOT NULL CHECK (sharing_confirmed = 1),
+                ai_suggestions TEXT,
+                embedding_status TEXT NOT NULL CHECK (embedding_status IN ('pending', 'ready'))
+            );
+            CREATE INDEX IF NOT EXISTS community_by_owner ON community_artworks (owner_id, image_id);
             CREATE TABLE IF NOT EXISTS artwork_imports (
                 source TEXT NOT NULL,
                 source_id INTEGER NOT NULL,

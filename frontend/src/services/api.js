@@ -21,7 +21,26 @@ async function request(path, method = 'GET', body, signal, keepalive = false) {
   return response.json()
 }
 
+function publishArtwork(body, progress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', '/api/community')
+    xhr.responseType = 'json'
+    xhr.setRequestHeader('Content-Type', 'application/json')
+    xhr.upload.onprogress = event => {
+      if (event.lengthComputable) progress(Math.round(100 * event.loaded / event.total))
+    }
+    xhr.onerror = () => reject(new Error('Could not send the upload. Check that FastAPI is running.'))
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300 && xhr.response) resolve(xhr.response)
+      else reject(new Error(xhr.response?.detail || 'The artwork could not be published.'))
+    }
+    xhr.send(JSON.stringify(body))
+  })
+}
+
 export const api = {
+  publishArtwork,
   artworkSuggestions: (file, signal) => request('/community/suggestions', 'POST', file, signal),
   interests: () => request('/interests'),
   updateInterests: styles => request('/style-interests', 'PUT', { styles }),

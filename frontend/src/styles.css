@@ -343,3 +343,8 @@ body:has(.image-dialog[open]) { overflow: hidden; }
   .upload-nav { margin-left: auto; }
   .artwork-fields { grid-template-columns: minmax(0, 1fr); }
 }
+
+.sharing-permission { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
+.sharing-permission input { accent-color: var(--green); }
+.artwork-publish { margin-top: 15px; }
+.artwork-description { white-space: pre-wrap; font-size: 14px; margin-top: 8px; }

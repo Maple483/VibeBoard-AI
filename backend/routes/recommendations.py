@@ -42,6 +42,9 @@ def recommendations(request: Request, response: Response, limit: int = Query(20,
         )}
         styles = selected_styles(db)
         embeddings = read_embeddings(db)
+        pending = {row["image_id"] for row in db.execute("SELECT image_id FROM community_artworks")
+                   if row["image_id"] not in embeddings}
+        images = [image for image in images if image["id"] not in pending]
         history = read_history(db, DEMO_USER, now - max(DEFAULTS.history_days, DEFAULTS.seen_days) * DAY, now)
 
     scores, source = request.app.state.learned_recommender.score(

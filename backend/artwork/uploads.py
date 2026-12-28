@@ -6,6 +6,7 @@ import numpy as np
 from fastapi import HTTPException, Request
 from PIL import Image, ImageOps
 
+from ..image_ai.settings import TAG_COUNT, TAG_PROMPTS
 from ..image_ai.inference import inference_lock, local_encoder
 from ..image_ai.vectors import cosine_scores
 from .metadata import ART_STYLES, SUBJECTS
@@ -86,3 +87,18 @@ def suggest_metadata(image):
     tags = list(dict.fromkeys([label for label in (style, subject, medium, *tags) if label]))
     title = f"{subject.capitalize()} ({style})" if subject and style else subject.capitalize() or style
     return {"style": style, "subject": subject, "medium": medium, "tags": tags, "title": title}
+
+def encode_artwork(image):
+    """Return a compatible vector and tags, or leave the artwork ready for a later backfill."""
+    try:
+        with inference_lock:
+            encoder = local_encoder()
+            vector = encoder.encode_image(image)
+            prompts = tuple(prompt for _, prompt in TAG_PROMPTS)
+            scores = cosine_scores(prompt_vectors(encoder, prompts), vector)
+    except (ImportError, OSError, ValueError, RuntimeError) as error:
+        logger.info("Community embedding left pending (%s).", type(error).__name__)
+        return None
+    tags = [(TAG_PROMPTS[index][0], float(scores[index]))
+            for index in np.argsort(-scores, kind="stable")[:TAG_COUNT]]
+    return vector, tags

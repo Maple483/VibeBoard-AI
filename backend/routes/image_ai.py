@@ -28,7 +28,10 @@ def read_image_detail(db, image_id):
         tags = [dict(tag) for tag in db.execute("""
             SELECT tag, score FROM image_ai_tags WHERE image_id = ? ORDER BY score DESC, tag
         """, (image_id,))]
-    return {**image_data(image), "ai_tags": tags, "embedding_ready": embedding is not None}
+    details = db.execute("SELECT description, published_at FROM community_artworks WHERE image_id = ?",
+                         (image_id,)).fetchone()
+    return {**image_data(image), **(dict(details) if details else {}),
+            "ai_tags": tags, "embedding_ready": embedding is not None}
 
 
 @router.get("/{image_id}")

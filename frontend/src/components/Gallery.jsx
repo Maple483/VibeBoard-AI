@@ -43,7 +43,8 @@ export function Gallery({ images, onLike, onSave, onRemove, onOpen, busy, onImpr
         <div className="min-w-0">
           <h3>{image.title}</h3>
           <p className="pin-style">{artworkStyle(image)}</p>
-          {image.attribution && <a className="pin-credit" href={image.source_url} target="_blank" rel="noreferrer">{image.attribution}</a>}
+          {image.attribution && image.source_url && <a className="pin-credit" href={image.source_url} target="_blank" rel="noreferrer">{image.attribution}</a>}
+          {image.attribution && !image.source_url && <span className="pin-credit">{image.attribution}</span>}
         </div>
         <button type="button" className="icon-button" disabled={busy === image.id}
           aria-label={(onRemove ? 'Remove ' : 'Save ') + image.title}

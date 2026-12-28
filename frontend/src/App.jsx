@@ -251,7 +251,7 @@ function App() {
       </header>
 
       {isHome && <StyleDiscovery />}
-      {section === "upload-artwork" && <UploadArtwork />}
+      {section === "upload-artwork" && <UploadArtwork open={openImage} />}
 
       {isGallery && <div className="content">
         <div className="section-heading browse-heading">

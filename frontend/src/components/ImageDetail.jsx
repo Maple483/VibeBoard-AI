@@ -69,8 +69,9 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
                 <h1>{image.title}</h1>
                 <p className="detail-styles">{artworkStyle(image)}</p>
                 {image.artist && <p className="detail-artist">{image.artist}</p>}
-                <a className="detail-credit" href={image.source_url} target="_blank" rel="noreferrer">{image.attribution}</a>
-                {image.license && <span className="detail-license"> · {image.license}</span>}
+                {image.source_url && <a className="detail-credit" href={image.source_url} target="_blank" rel="noreferrer">{image.attribution}</a>}
+                {image.license && <span className="detail-license"> {image.source_url ? ' · ' : ''}{image.license}</span>}
+                {image.description && <p className="artwork-description">{image.description}</p>}
                 <div className="detail-actions">
                   <button type="button" className={'subtle-button ' + (image.liked ? 'detail-liked' : '')}
                     aria-pressed={image.liked} disabled={busy !== null} onClick={like}>

@@ -48,6 +48,16 @@ The command processes the local gallery and stores 512-dimensional unit vectors,
 
 Select **Upload Artwork** to preview a JPG, PNG, or WebP. The upload limit is 8 MiB, with sides from 16 to 4096 pixels and at most 16 megapixels. Choose **Generate AI suggestions** to suggest a title, style, subject, medium, and tags. The fields remain editable, and low-confidence suggestions can be blank. Autofill requires the optional cached CLIP model. The preview and manual fields work before CLIP setup.
 
+Review the metadata, choose a license, confirm you own the artwork or have permission to publish it, and select **Publish artwork**. New work appears in the relevant style gallery. The title, subject and tags are searchable. The preview is re-encoded without embedded metadata and stored with its ownership record in the app database. Back up the SQLite file to retain published files and metadata.
+
+If CLIP is cached, publishing creates a compatible embedding and related AI tags. An upload without a vector can still be opened, searched by metadata, liked, and saved. Run the following to finish pending community embeddings:
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.scripts.generate_embeddings --community
+```
+
+Embedded uploads can enter recommendations and similar-image results. Phase 4 continues working for catalog changes. Phase 5 uses its existing compatibility check and falls back to adaptive ranking if it needs a new checkpoint.
+
 ## Similar artwork and moodboard suggestions
 
 Open an artwork to see **Visually similar images** from the existing CLIP embeddings. The normal gallery, artwork details, and moodboards run without loading the CLIP model at startup.

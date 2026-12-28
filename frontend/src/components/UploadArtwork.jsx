@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Sparkles } from 'lucide-react'
-import { GALLERY_STYLES } from '../discovery'
+import { GALLERY_STYLES, galleryHash } from '../discovery'
 import { api } from '../services/api'
 
 const EMPTY = { title: '', style: '', subject: '', medium: '', description: '', tags: '', artist: '', license: '' }
@@ -28,13 +28,31 @@ export function ArtworkFields({ fields, update, disabled }) {
   </fieldset>
 }
 
-export default function UploadArtwork() {
+export function artworkPayload(fields, sharingConfirmed) {
+  const tags = [...new Set(fields.tags.split(',').map(tag => tag.trim()).filter(Boolean))]
+  if (tags.length > 12 || tags.some(tag => tag.length > 40)) throw new Error('Use up to 12 tags, each at most 40 characters.')
+  return { ...fields, tags, sharing_confirmed: sharingConfirmed }
+}
+
+function base64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result.split(',', 2)[1])
+    reader.onerror = () => reject(new Error('The selected image could not be read.'))
+    reader.readAsDataURL(file)
+  })
+}
+
+export default function UploadArtwork({ open }) {
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState('')
   const [fields, setFields] = useState(EMPTY)
   const [suggestions, setSuggestions] = useState(null)
   const [working, setWorking] = useState(false)
   const [error, setError] = useState('')
+  const [sharing, setSharing] = useState(false)
+  const [progress, setProgress] = useState(null)
+  const [published, setPublished] = useState(null)
   const input = useRef(null)
   const pending = useRef(null)
 
@@ -53,6 +71,8 @@ export default function UploadArtwork() {
   function select(file) {
     pending.current?.abort()
     setWorking(false)
+    setSharing(false)
+    setPublished(null)
     setSuggestions(null)
     setFields(EMPTY)
     setPreview('')
@@ -86,24 +106,63 @@ export default function UploadArtwork() {
     }
   }
 
+  async function publish(event) {
+    event.preventDefault()
+    if (!file || !sharing || working || progress !== null || published) return
+    setError('')
+    setProgress(0)
+    try {
+      const metadata = artworkPayload(fields, sharing)
+      const result = await api.publishArtwork({
+        metadata, image_base64: await base64(file), mime: file.type, ai_suggestions: suggestions,
+      }, setProgress)
+      setPublished(result)
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setProgress(null)
+    }
+  }
+
+  if (published) return <section className="content artwork-editor">
+    <div className="section-heading browse-heading"><h1>Artwork published</h1></div>
+    <p role="status">{fields.title} is now in the gallery.
+      {published.embedding_status === 'pending' && ' The CLIP embedding is pending. You can generate it from the project terminal.'}</p>
+    <div className="artwork-actions artwork-publish">
+      <button type="button" className="primary" onClick={() => open(published.id)}>View artwork</button>
+      <a className="subtle-button" href={galleryHash(published.style)}>Open {published.style} gallery</a>
+      <button type="button" className="subtle-button" onClick={() => select()}>Upload another artwork</button>
+    </div>
+  </section>
+
   return <section className="content artwork-editor">
     <div className="section-heading browse-heading"><h1>Upload Artwork</h1></div>
+    <form onSubmit={publish}>
     <div className="artwork-upload">
       <label htmlFor="artwork-file">Choose artwork</label>
       <input id="artwork-file" ref={input} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-        onChange={event => select(event.target.files[0])} aria-describedby="artwork-file-help" />
+        disabled={progress !== null} onChange={event => select(event.target.files[0])} aria-describedby="artwork-file-help" />
       <p className="muted" id="artwork-file-help">JPG, PNG or WebP, up to 8 MiB and 4096 pixels per side.</p>
       {preview && <img className="artwork-upload-preview" src={preview} alt="Artwork preview" />}
       {file && <div className="artwork-actions">
-        <button type="button" className="subtle-button" onClick={() => input.current.click()}>Replace image</button>
-        <button type="button" className="subtle-button" onClick={() => { input.current.value = ''; select() }}>Remove image</button>
-        <button type="button" className="subtle-button" disabled={working} onClick={suggest}>
+        <button type="button" className="subtle-button" disabled={progress !== null} onClick={() => input.current.click()}>Replace image</button>
+        <button type="button" className="subtle-button" disabled={progress !== null} onClick={() => { input.current.value = ''; select() }}>Remove image</button>
+        <button type="button" className="subtle-button" disabled={working || progress !== null} onClick={suggest}>
           <Sparkles size={16} /> {working ? 'Analyzing artwork…' : 'Generate AI suggestions'}
         </button>
       </div>}
     </div>
     {error && <p className="error" role="alert">{error}</p>}
     {suggestions && <p className="artwork-suggestions" role="status">AI-generated suggestions filled any matching empty fields. Review and edit them. Uncertain fields were left blank.</p>}
-    <ArtworkFields fields={fields} update={update} disabled={working} />
+    <ArtworkFields fields={fields} update={update} disabled={working || progress !== null} />
+    <label className="sharing-permission">
+      <input type="checkbox" required checked={sharing} disabled={progress !== null} onChange={event => setSharing(event.target.checked)} />
+      I own this artwork or have permission to publish it under the selected license.
+    </label>
+    <div className="artwork-actions artwork-publish">
+      <button className="primary" type="submit" disabled={!file || !sharing || working || progress !== null}>Publish artwork</button>
+      {progress !== null && <span role="status">{progress < 100 ? 'Uploading ' + progress + '%' : 'Preparing artwork and CLIP embedding…'}</span>}
+    </div>
+    </form>
   </section>
 }
