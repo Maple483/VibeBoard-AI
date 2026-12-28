@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .discovery import mix_gallery
 from .events import Event
 from .settings import DAY, DEFAULTS
 
@@ -86,7 +87,7 @@ def subject_affinity(events, catalog, now, settings):
 
 def rank_images(images, embeddings, events, interests, now, limit, *,
                 category="", settings=DEFAULTS, learned_scores=None, learned_source=None,
-                styles=(), candidate_ids=None, browse=False):
+                styles=(), candidate_ids=None, browse=False, depth_mix=False):
     learned_scores = learned_scores or {}
     catalog = {image["id"]: image for image in images}
     preference = build_preference(events, embeddings, now, settings)
@@ -112,7 +113,10 @@ def rank_images(images, embeddings, events, interests, now, limit, *,
             scores[image_id] = (1 + learned_scores[image_id]) / 2 + 0.35 * metadata_score
 
     if browse:
-        return sorted(candidates, key=lambda image: -(scores[image["id"]] - 0.05 * (image["id"] in seen)))[:limit]
+        ordered = sorted(candidates, key=lambda image: -(scores[image["id"]] - 0.05 * (image["id"] in seen)))
+        if depth_mix:
+            return mix_gallery(ordered, embeddings, seen, affinity, settings.gallery_personalized_per_ten)[:limit]
+        return ordered[:limit]
 
     # A recently seen image can fill an open slot in a small gallery or category.
     fresh = [image for image in candidates if image["id"] not in seen]

@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 
 from .database import initialize
-from .routes import image_ai, images, moodboards, recommendations, tutorials
+from .routes import gallery, image_ai, images, moodboards, recommendations, tutorials
 from .tutorials.youtube import YouTubeSearch
 from .two_tower.features import DEFAULT_CHECKPOINT
 from .two_tower.serving import LearnedRecommender
@@ -25,6 +25,7 @@ async def lifespan(app):
     load_dotenv(Path(__file__).resolve().parents[1] / ".env")
     search = YouTubeSearch(os.getenv("YOUTUBE_API_KEY"))
     app.state.youtube_search = search
+    app.state.gallery_sessions = gallery.GallerySessions()
     app.state.learned_recommender = LearnedRecommender(os.getenv("VIBEBOARD_MODEL_PATH") or DEFAULT_CHECKPOINT)
     cleanup = asyncio.create_task(prune_tutorial_cache(search)) if search.configured else None
     try:
@@ -37,6 +38,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="VibeBoard AI", lifespan=lifespan)
+app.include_router(gallery.router, prefix="/api", tags=["Style galleries"])
 app.include_router(images.router, prefix="/api", tags=["Images and interests"])
 app.include_router(image_ai.router, prefix="/api", tags=["Image understanding"])
 app.include_router(moodboards.router, prefix="/api", tags=["Moodboards"])

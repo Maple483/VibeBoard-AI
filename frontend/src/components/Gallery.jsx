@@ -17,9 +17,9 @@ export function Photo({ src, fallbackSrc, alt, className = '', eager = false, re
       </div>
 }
 
-export function Gallery({ images, onLike, onSave, onRemove, onOpen, busy, onImpression, impressionsPaused }) {
+export function Gallery({ images, onLike, onSave, onRemove, onOpen, busy, onImpression, impressionsPaused, paged = false }) {
   const grid = useImpressions(images, onImpression, impressionsPaused)
-  return <div className="gallery" ref={grid}>
+  return <div className={paged ? "gallery gallery-paged" : "gallery"} ref={grid}>
     {images.map(image => <article key={image.id} className="pin">
       <div className={'pin-media shape-' + image.shape} data-impression-id={image.id}>
         <button type="button" className="pin-open" aria-label={'Open ' + image.title}

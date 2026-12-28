@@ -13,12 +13,12 @@ const legacyStyles = ['Mandala', 'Pencil Sketch', 'Oil Pastel', 'Watercolor', 'A
   .map(name => ({ name, slug: name.toLowerCase().replaceAll(' ', '-') }))
 export const GALLERY_STYLES = [...ART_STYLES, ...legacyStyles]
 
-export function exploreHash(style = '', query = '') {
+export function galleryHash(style = '', query = '') {
   const params = new URLSearchParams()
   const selected = GALLERY_STYLES.find(item => item.name === style)
-  if (selected) params.set('style', selected.slug)
   if (query.trim()) params.set('q', query.trim())
-  return params.size ? '#explore?' + params.toString() : '#explore'
+  const path = selected ? '#gallery/' + selected.slug : '#gallery'
+  return params.size ? path + '?' + params.toString() : path
 }
 
 export function artworkStyle(image) {

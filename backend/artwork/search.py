@@ -40,8 +40,8 @@ def metadata_match(image, query):
 
 
 def semantic_results(query, images, embeddings):
-    # Use semantic retrieval only for recognizable subject phrases after metadata
-    # yields no hits. Style membership is already enforced by the caller.
+    # Metadata matches are handled first by the caller. Unknown subject phrases
+    # use a stricter semantic threshold while respecting the active style.
     candidates = [image for image in images if image["id"] in embeddings]
     if not candidates:
         return []

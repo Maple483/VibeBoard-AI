@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  ArrowDownRight, ArrowLeft, Bookmark, ChevronRight, Compass,
+  ArrowDownRight, ArrowLeft, Bookmark, ChevronRight,
   Grid2X2, Heart, House, Plus, Search, SlidersHorizontal, X,
 } from 'lucide-react'
 import { Gallery, Photo } from './components/Gallery'
@@ -9,13 +9,13 @@ import BoardDialog from './components/BoardDialog'
 import ImageDetail from './components/ImageDetail'
 import State from './components/State'
 import StyleTabs, { styleTabId } from './components/StyleTabs'
+import GalleryFeed from './components/GalleryFeed'
 import StyleDiscovery from './components/StyleDiscovery'
-import { GALLERY_STYLES, exploreHash } from './discovery'
+import { GALLERY_STYLES, galleryHash } from './discovery'
 import { api } from './services/api'
 
 const navigation = [
   { id: 'home', text: 'Home', Icon: House },
-  { id: 'explore', text: 'Explore', Icon: Compass },
   { id: 'likes', text: 'Liked images', Icon: Heart },
   { id: 'moodboards', text: 'Moodboards', Icon: Bookmark },
   { id: 'interests', text: 'Interests', Icon: SlidersHorizontal },
@@ -24,10 +24,10 @@ const navigation = [
 function readPage() {
   const [path, search] = window.location.hash.slice(1).split('?', 2)
   const [section, boardId] = path.split('/')
-  if (path === 'explore') {
+  if (section === 'gallery' || path === 'explore') {
     const params = new URLSearchParams(search)
-    const style = GALLERY_STYLES.find(item => item.slug === params.get('style'))?.name ?? ''
-    return { section, style, query: (params.get('q') ?? '').trim().slice(0, 120) }
+    const style = GALLERY_STYLES.find(item => item.slug === (section === 'gallery' ? boardId : params.get('style')))?.name ?? ''
+    return { section: 'gallery', style, query: (params.get('q') ?? '').trim().slice(0, 120) }
   }
   if (/^moodboards\/\d+$/.test(path)) return { section, boardId }
   if (path === 'recommendations' || navigation.some(item => item.id === path)) return { section }
@@ -56,15 +56,16 @@ function App() {
   const [notice, setNotice] = useState('')
   const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(null)
+  const [likeChanges, setLikeChanges] = useState({})
   const [resource, setResource] = useState({ key: '', value: null, error: '' })
   const { section, boardId, query = '', style = '' } = page
   const isHome = section === 'home'
-  const exploring = section === 'explore'
+  const browsing = section === 'gallery'
   const recommending = section === 'recommendations'
-  const isGallery = exploring || recommending
+  const isGallery = browsing || recommending
   const isLikes = section === 'likes'
   const isImageList = isGallery || isLikes
-  const listingRevision = (recommending || (exploring && !query)) ? revision + recommendationRevision : revision
+  const listingRevision = recommending ? revision + recommendationRevision : revision
   const resourceKey = JSON.stringify([section, boardId, query, style, profile?.styles])
   const current = resource.key === resourceKey ? resource : { value: null, error: '' }
   const learned = recommending && current.value?.find(image => image.recommendation_mode === 'learned')
@@ -79,6 +80,9 @@ function App() {
   useEffect(() => {
     const sync = () => {
       const next = readPage()
+      if (/^#explore(?:\?|$)/.test(window.location.hash)) {
+        window.history.replaceState(null, "", galleryHash(next.style, next.query))
+      }
       setPage(next)
       setSearchInput(next.query ?? '')
       openDetail.current = null
@@ -87,18 +91,18 @@ function App() {
       setActionError('')
       window.scrollTo(0, 0)
     }
+    if (/^#explore(?:\?|$)/.test(window.location.hash)) sync()
     window.addEventListener('hashchange', sync)
     return () => window.removeEventListener('hashchange', sync)
   }, [])
 
   useEffect(() => {
-    if (!profile?.onboarded || isHome || section === 'interests') return
+    if (!profile?.onboarded || isHome || browsing || section === 'interests') return
     const controller = new AbortController()
     const load = async () => {
       try {
         let value
         if (recommending) value = await api.recommendations(controller.signal)
-        else if (exploring) value = await api.images({ q: query, style, ranked: !query }, controller.signal)
         else if (isLikes) value = await api.likes(controller.signal)
         else value = boardId ? await api.board(boardId, controller.signal) : await api.boards()
         if (!controller.signal.aborted) setResource({ key: resourceKey, value, error: '' })
@@ -108,7 +112,7 @@ function App() {
     }
     load()
     return () => controller.abort()
-  }, [resourceKey, listingRevision, recommending, exploring, isLikes, isHome, profile, section, query, style, boardId])
+  }, [resourceKey, listingRevision, recommending, browsing, isLikes, isHome, profile, section, query, style, boardId])
 
   useEffect(() => {
     if (!notice) return
@@ -124,12 +128,12 @@ function App() {
 
   function search(event) {
     event.preventDefault()
-    if (searchInput.trim() || exploring) window.location.hash = exploreHash(style, searchInput)
+    if (searchInput.trim() || browsing) window.location.hash = galleryHash(style, searchInput)
   }
 
   function clearSearch() {
     setSearchInput('')
-    if (exploring && query) window.location.hash = exploreHash(style)
+    if (browsing && query) window.location.hash = galleryHash(style)
   }
 
   const refreshRecommendations = useCallback(() => {
@@ -156,7 +160,7 @@ function App() {
   async function saveInterests(selected) {
     const updated = await api.updateInterests(selected)
     setProfile(updated)
-    window.location.hash = exploreHash()
+    window.location.hash = galleryHash()
   }
 
   async function updateImage(image, remove = false) {
@@ -167,7 +171,10 @@ function App() {
       if (remove) {
         await api.remove(boardId, image.id)
         setNotice('Removed from moodboard')
-      } else await api.like(image.id, image.liked)
+      } else {
+        await api.like(image.id, image.liked)
+        setLikeChanges(previous => ({ ...previous, [image.id]: !image.liked }))
+      }
       setResource(previous => {
         if (previous.key !== resourceKey || !previous.value) return previous
         const images = isImageList ? previous.value : previous.value.images
@@ -212,7 +219,14 @@ function App() {
 
   const emptyMessage = style ? 'Try another subject or choose All to search every style.'
     : query ? 'Try a different subject, title, or tag.' : 'Try another art style.'
-  const pageLabel = recommending ? 'Recommended' : navigation.find(item => item.id === section)?.text
+  const pageLabel = browsing ? 'Gallery' : recommending ? 'Recommended' : navigation.find(item => item.id === section)?.text
+  const searchForm = <form className="search" role="search" onSubmit={search}>
+          <input type="search" value={searchInput} maxLength={120} aria-label="Search subjects"
+            placeholder={style ? 'Search in ' + style + '…' : 'Search by subject…'}
+            onChange={event => setSearchInput(event.target.value)} />
+          {searchInput && <button type="button" className="icon-button" aria-label="Clear search" onClick={clearSearch}><X size={16} /></button>}
+          <button type="submit" className="icon-button search-submit" aria-label="Search"><Search size={18} /></button>
+        </form>
   return <div className="app-shell">
     <aside className="sidebar">
       <a href="#home" className="brand-link" aria-label="VibeBoard AI home"><Brand /></a>
@@ -230,13 +244,7 @@ function App() {
       <header className="topbar">
         <div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} />
           <strong>{pageLabel}</strong></div>
-        {(isHome || isGallery) && <form className="search" role="search" onSubmit={search}>
-          <input type="search" value={searchInput} maxLength={120} aria-label="Search subjects"
-            placeholder={style ? 'Search in ' + style + '…' : 'Search by subject…'}
-            onChange={event => setSearchInput(event.target.value)} />
-          {searchInput && <button type="button" className="icon-button" aria-label="Clear search" onClick={clearSearch}><X size={16} /></button>}
-          <button type="submit" className="icon-button search-submit" aria-label="Search"><Search size={18} /></button>
-        </form>}
+        {(isHome || recommending) && searchForm}
         <button type="button" className="top-create" onClick={() => setDialog({})}><Plus size={18} /><span>New board</span></button>
       </header>
 
@@ -245,7 +253,7 @@ function App() {
       {isGallery && <div className="content">
         <div className="section-heading browse-heading">
           <div>
-            <h1>{recommending ? 'Recommended for you' : query ? 'Search results' : style || 'Explore the gallery'}</h1>
+            <h1>{recommending ? 'Recommended for you' : style || (query ? 'Search results' : 'All artwork')}</h1>
             {query && <p>Results for “{query}”{style && ' in ' + style}</p>}
             {recommending && current.value?.length > 0 && <span className="feed-mode" role="status">
               {learned ? 'Learned recommendations' : 'Adaptive baseline'}
@@ -256,16 +264,21 @@ function App() {
             <SlidersHorizontal size={16} /> Edit interests
           </a>}
         </div>
-        {exploring && <StyleTabs style={style} select={selected => { window.location.hash = exploreHash(selected, query) }} />}
+        {browsing && <div className="gallery-search">{searchForm}</div>}
+        {browsing && <StyleTabs style={style} select={selected => { window.location.hash = galleryHash(selected, query) }} />}
         {actionError && <p role="alert" className="error">{actionError}</p>}
-        <div id={exploring ? 'explore-style-results' : undefined}
-          role={exploring ? 'tabpanel' : undefined} aria-labelledby={exploring ? styleTabId(style) : undefined}>
+        <div id={browsing ? 'gallery-style-results' : undefined}
+          role={browsing ? 'tabpanel' : undefined} aria-labelledby={browsing ? styleTabId(style) : undefined}>
+          {browsing ? <GalleryFeed key={JSON.stringify([style, query, profile.styles])} style={style} query={query}
+            emptyMessage={emptyMessage} likeChanges={likeChanges} onLike={updateImage}
+            onSave={image => setDialog({ image })} onOpen={openImage} busy={busy}
+            onImpression={trackInteraction} impressionsPaused={imageId !== null || dialog !== null} /> :
           <State error={current.error} loading={!current.value} retry={reload}
             empty={current.value?.length === 0 ? ['No images found', emptyMessage] : null}>
             {current.value && <Gallery images={current.value} onLike={updateImage}
               onSave={image => setDialog({ image })} onOpen={openImage} busy={busy}
               onImpression={trackInteraction} impressionsPaused={imageId !== null || dialog !== null} />}
-          </State>
+          </State>}
         </div>
       </div>}
 
@@ -274,7 +287,7 @@ function App() {
         {actionError && <p role="alert" className="error">{actionError}</p>}
         <State error={current.error} loading={!current.value} retry={reload}
           empty={current.value?.length === 0 ? ['No liked images yet', 'Tap the heart on an artwork to find it here.'] : null}
-          action={() => changePage('explore')} actionLabel="Explore images">
+          action={() => changePage('gallery')} actionLabel="Browse artwork">
           {current.value && <Gallery images={current.value} onLike={updateImage}
             onSave={image => setDialog({ image })} onOpen={openImage} busy={busy}
             onImpression={trackInteraction} impressionsPaused={imageId !== null || dialog !== null} />}
@@ -292,10 +305,10 @@ function App() {
         {actionError && <p role="alert" className="error">{actionError}</p>}
         <State error={current.error} loading={!current.value} retry={reload}
           empty={(boardId ? current.value?.images.length === 0 : current.value?.length === 0)
-            ? boardId ? ['This moodboard is empty', 'Explore the feed and save an image to get started.']
+            ? boardId ? ['This moodboard is empty', 'Browse artwork and save an image to get started.']
               : ['No moodboards yet', 'Create a moodboard to start collecting images.'] : null}
-          action={boardId ? () => changePage('explore') : () => setDialog({})}
-          actionLabel={boardId ? 'Explore images' : 'New moodboard'}>
+          action={boardId ? () => changePage('gallery') : () => setDialog({})}
+          actionLabel={boardId ? 'Browse artwork' : 'New moodboard'}>
           {boardId && current.value && <Gallery images={current.value.images} onLike={updateImage}
             onRemove={image => updateImage(image, true)} onOpen={openImage} busy={busy}
             onImpression={trackInteraction} impressionsPaused={imageId !== null || dialog !== null} />}

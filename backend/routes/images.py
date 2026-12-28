@@ -34,6 +34,10 @@ def image_data(row):
 @router.get("/images")
 def images(request: Request, q: str = Query("", max_length=120), category: str = "", personalized: bool = False,
            style: str = Query("", max_length=80), ranked: bool = False):
+    return list_images(request, q, category, personalized, style, ranked)
+
+
+def list_images(request, q="", category="", personalized=False, style="", ranked=False, depth_mix=False):
     query = " ".join(words(q))
     style_key = style.strip().casefold()
     selected_style = next((name for name in ART_STYLES if name.casefold() == style_key), None)
@@ -44,7 +48,7 @@ def images(request: Request, q: str = Query("", max_length=120), category: str =
             WHERE (? = '' OR i.category = ?) AND (
                 NOT ? OR i.category IN (SELECT category FROM interests WHERE user_id = ?)
                 OR NOT EXISTS (SELECT 1 FROM interests WHERE user_id = ?)
-            ) ORDER BY i.position
+            ) ORDER BY i.position, i.id
         """, (DEMO_USER, category, category, personalized, DEMO_USER, DEMO_USER))
         catalog = [image_data(row) for row in rows]
         candidates = catalog
@@ -72,7 +76,7 @@ def images(request: Request, q: str = Query("", max_length=120), category: str =
     )
     return rank_images(catalog, embeddings, history, categories, now, len(candidates),
                        styles=styles, candidate_ids={image["id"] for image in candidates},
-                       learned_scores=scores, learned_source=source, browse=True)
+                       learned_scores=scores, learned_source=source, browse=True, depth_mix=depth_mix)
 
 
 @router.get("/likes")

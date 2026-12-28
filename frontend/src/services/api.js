@@ -13,7 +13,9 @@ async function request(path, method = 'GET', body, signal, keepalive = false) {
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}))
     const detail = typeof payload.detail === 'string' ? payload.detail : payload.detail?.[0]?.msg
-    throw new Error(detail || 'Something went wrong. Please try again.')
+    const error = new Error(detail || 'Something went wrong. Please try again.')
+    error.status = response.status
+    throw error
   }
   return response.json()
 }
@@ -21,7 +23,7 @@ async function request(path, method = 'GET', body, signal, keepalive = false) {
 export const api = {
   interests: () => request('/interests'),
   updateInterests: styles => request('/style-interests', 'PUT', { styles }),
-  images: (params, signal) => request('/images?' + new URLSearchParams(params), 'GET', undefined, signal),
+  gallery: (params, signal) => request('/gallery?' + new URLSearchParams(params), 'GET', undefined, signal),
   recommendations: signal => request('/recommendations', 'GET', undefined, signal),
   interaction: body => request('/interactions', 'POST', body, undefined, true),
   image: (id, signal) => request('/images/' + id, 'GET', undefined, signal),

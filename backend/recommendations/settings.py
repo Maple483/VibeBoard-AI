@@ -17,6 +17,7 @@ class RecommendationSettings:
     seen_days: int = 7
     behavior_share: float = 0.82
     full_signal_weight: float = 3.0
+    gallery_personalized_per_ten: tuple[int, ...] = (8, 6, 4, 2)
     duplicate_similarity: float = 0.82
     duplicate_penalty: float = 0.28
     category_penalty: float = 0.045

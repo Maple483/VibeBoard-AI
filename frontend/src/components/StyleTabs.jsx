@@ -8,7 +8,7 @@ function visibleStyles(style) {
 }
 
 export function styleTabId(style) {
-  return 'explore-style-tab-' + visibleStyles(style).indexOf(style)
+  return 'gallery-style-tab-' + visibleStyles(style).indexOf(style)
 }
 
 export default function StyleTabs({ style, select }) {
@@ -28,7 +28,7 @@ export default function StyleTabs({ style, select }) {
 
   return <div className="style-tabs" role="tablist" aria-label="Art styles" ref={tabs}>
     {options.map((name, index) => <button type="button" role="tab" key={name}
-      id={styleTabId(name)} aria-controls="explore-style-results"
+      id={styleTabId(name)} aria-controls="gallery-style-results"
       aria-selected={name === style} tabIndex={name === style ? 0 : -1}
       onKeyDown={event => handleKey(event, index)} onClick={() => select(name)}>
       {name || 'All'}

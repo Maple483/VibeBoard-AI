@@ -39,6 +39,7 @@ SUBJECTS = {
     "interior": ("interior", "interiors", "living room", "room", "cafe interior"),
     "architecture": ("architecture", "architectural", "building", "buildings", "temple", "cathedral"),
     "coffee": ("coffee", "cafe", "cafes", "espresso", "latte"),
+    "dress": ("dress", "dresses", "gown", "gowns"),
     "fashion": ("fashion", "outfit", "clothing", "garment", "street style"),
     "portrait": ("portrait", "portraits", "face", "facial", "head of"),
     "flowers": ("flower", "flowers", "floral", "bouquet", "roses", "tulips"),

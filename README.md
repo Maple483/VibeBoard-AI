@@ -40,7 +40,7 @@ In a third PowerShell terminal at the repository root, using the same virtual en
 
 On macOS, install directly from `backend/requirements-clip.txt` with the virtual environment’s Python. The encoder uses CPU by default.
 
-The first run requires internet access for the checkpoint and processor files. The model weights are about 605 MB. Hugging Face caches the files for subsequent runs. The API serves the feed and moodboards before generation. Explore can load cached CLIP weights on demand for semantic subject search. [CLIP checkpoint](https://huggingface.co/openai/clip-vit-base-patch32/blob/bfc19449bc6f18c54292b85378cbccc3ad91a24e/model.safetensors)
+The first run requires internet access for the checkpoint and processor files. The model weights are about 605 MB. Hugging Face caches the files for subsequent runs. The API serves the feed and moodboards before generation. Style galleries can load cached CLIP weights on demand for semantic subject search. [CLIP checkpoint](https://huggingface.co/openai/clip-vit-base-patch32/blob/bfc19449bc6f18c54292b85378cbccc3ad91a24e/model.safetensors)
 
 The command processes the local gallery and stores 512-dimensional unit vectors, image fingerprints, the model name and revision, and suggested tags with cosine scores. Rerun it after adding or replacing an asset. Entries that match the file bytes, model revision, and tag prompts are skipped. Individual unreadable files are reported, and a later run can resume from the images already stored.
 
@@ -49,7 +49,7 @@ The command processes the local gallery and stores 512-dimensional unit vectors,
 1. Open the site, choose interests if prompted, and click an image in the feed or in a moodboard.
 2. Review the larger preview and AI-generated tags. Select a similar image to open its detail. Likes and moodboard saves work from the detail view.
 3. To inspect ranking scores, open [the sample similarity endpoint](http://127.0.0.1:8000/api/images/775201/similar?limit=6). It returns up to six other images by cosine similarity. An existing image without an embedding returns an empty list. Its detail view remains available.
-4. Use Explore to browse by art style. Use Interests to edit your recommendation preferences.
+4. Open an art style card on Home to browse that style. Use Interests to edit your recommendation preferences.
 
 AI tags are suggestions from a controlled list of prompts. Their cosine scores are similarity measurements.
 
@@ -59,9 +59,22 @@ Home shows **All**, **Cartoon**, **Sketching**, **Doodling**, **Line Art**, **Po
 
 New users can select several styles and land in their personalized All gallery. Change these choices in **Interests**. The additive SQLite migration keeps existing category preferences and activity. Browse and recommendation ranking use selected styles, recent recorded subjects, and CLIP where available. Likes and saves carry more weight than views. Impressions provide a small novelty adjustment in style galleries. Drawing activity is absent from the ranking because the app does not record it.
 
-The [image API](http://127.0.0.1:8000/api/images?style=Sketching&q=mountains) accepts optional style and query parameters. Set `ranked=true` for personalized browsing without a query. Search checks metadata first, and when needed can use cached CLIP weights and compatible gallery embeddings. The search never downloads model weights.
+Each gallery loads ten artworks at a time. Personalized slots use the existing adaptive or compatible learned ranker, with recorded subjects, style interests, and available CLIP vectors. Discovery slots favor unseen work, unfamiliar and varied subjects, and artwork that is visually distinct from earlier results. All picks come from the selected style.
 
-The existing two-tower model remains optional. Style preferences and observed subjects are blended with its scores at serving time. Generate embeddings for the new previews to enable CLIP similarity on them. Adding those vectors changes the embedded catalog signature, so retrain to use the two-tower model on the expanded catalog. Adaptive recommendations work before either step.
+| Feed positions | Personalized | Discovery |
+| --- | ---: | ---: |
+| 1-10 | 80% | 20% |
+| 11-20 | 60% | 40% |
+| 21-30 | 40% | 60% |
+| 31 onward | 20% | 80% |
+
+The per-ten quotas are set in `backend/recommendations/settings.py`. Slots are distributed within each block. Small galleries return the available artwork. Interactions inform the next gallery session. The current order remains fixed until the gallery is reopened, changed, or refreshed.
+
+The [gallery API](http://127.0.0.1:8000/api/gallery?style=Sketching) returns artworks and a next cursor when more results are available. The cursor references the frozen order for the selected style and query. It expires after an hour of inactivity or when the backend restarts. A busy server may evict older sessions. The UI offers a reload if the session expires. Likes update independently of the frozen order.
+
+Typed searches use metadata and cached CLIP semantic matching when available. They keep the style filter and paginate only the matching results. The existing `/api/images` endpoint is still available.
+
+The existing two-tower model remains optional. Style preferences and observed subjects are blended with its scores at serving time. Generate embeddings for the new previews to enable CLIP similarity on them. Adding those vectors changes the embedded catalog signature, so retrain to use the two-tower model on the expanded catalog. Adaptive recommendations work before either step. The paging and mixing update itself requires no retraining or embedding regeneration for an unchanged gallery.
 
 ### Bundled artwork
 
@@ -105,7 +118,7 @@ Use a unique ID and replace the sample attribution and URL with the artwork’s 
 
 ## Related tutorials
 
-Open an artwork from Explore, recommendations, Liked images, or a moodboard. In **Related tutorials**, review the notice and select **Show tutorials**. The panel appears beside the artwork on desktop and below it on mobile. Try **Digital Oil Pastel Drawing of El Capitan** for mountain lessons or **Bob Figurante (DJ)** for a broader oil pastel technique. **Open on YouTube** opens a specific video in a new tab.
+Open an artwork from a style gallery, recommendations, Liked images, or a moodboard. In **Related tutorials**, review the notice and select **Show tutorials**. The panel appears beside the artwork on desktop and below it on mobile. Try **Digital Oil Pastel Drawing of El Capitan** for mountain lessons or **Bob Figurante (DJ)** for a broader oil pastel technique. **Open on YouTube** opens a specific video in a new tab.
 
 The demo works with no API key. The curated catalog contains direct videos verified against public YouTube metadata. YouTube may later remove a video or restrict it by region. Thumbnails and watch pages need internet access.
 
@@ -137,7 +150,7 @@ Phase 3 uses existing CLIP tags when available. Generating embeddings is optiona
 
 ## Adaptive recommendations
 
-Open **Recommended for you** from Home to see a feed that ranks gallery images using your selected interests and your activity on artwork with CLIP embeddings. The recommendations API includes an explanation for each ranked artwork. Home search and Explore still browse the catalog.
+Open **Recommended for you** from Home to see a feed that ranks gallery images using your selected interests and your activity on artwork with CLIP embeddings. The recommendations API includes an explanation for each ranked artwork. Home search and style galleries still browse the catalog.
 
 - `backend/routes/recommendations.py` exposes `GET /api/recommendations?limit=20` and `POST /api/interactions`. Recommendations include an explanation and a relevance score. The displayed order also accounts for novelty and diversity.
 - SQLite records impressions, detail views, similar-image clicks, tutorial clicks, likes, unlikes, and saves with the local user ID, image ID, and server timestamp. The migration adds the event table without rewriting existing user data. The first recorded events are actions taken after the upgrade.
@@ -150,7 +163,7 @@ Open **Recommended for you** from Home to see a feed that ranks gallery images u
 
 1. Generate the CLIP embeddings with the PowerShell command in the CLIP section above.
 2. Select **Fashion** in Interests. In a fresh demo profile, these illustrations receive a boost in **Recommended for you**. The recommendation API includes the interest explanation.
-3. In **Explore**, find **The forest boardwalk**. Open it, like it, and save it to a moodboard. Close the detail and reopen **Recommended for you** from Home.
+3. In **All** on Home, find **The forest boardwalk**. Open it, like it, and save it to a moodboard. Close the detail and reopen **Recommended for you** from Home.
 4. Look for similar references such as **Into the woods** near the top. Its explanation can now reference the save. If you have an established history, repeat with a few related images for a clearer shift. Images you recently saw may appear later because of the novelty rule.
 
 The [recommendation endpoint](http://127.0.0.1:8000/api/recommendations?limit=20) can help compare the feed before and after.
