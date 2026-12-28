@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowDownRight, ArrowLeft, Bookmark, ChevronRight,
-  Grid2X2, Heart, House, ImagePlus, Plus, Search, SlidersHorizontal, X,
+  Grid2X2, Heart, House, Plus, Search, SlidersHorizontal, X,
 } from 'lucide-react'
 import { Gallery, Photo } from './components/Gallery'
 import Interests from './components/Interests'
@@ -10,14 +10,12 @@ import ImageDetail from './components/ImageDetail'
 import State from './components/State'
 import StyleTabs, { styleTabId } from './components/StyleTabs'
 import GalleryFeed from './components/GalleryFeed'
-import UploadVisualSearch from './components/UploadVisualSearch'
 import StyleDiscovery from './components/StyleDiscovery'
 import { GALLERY_STYLES, galleryHash } from './discovery'
 import { api } from './services/api'
 
 const navigation = [
   { id: 'home', text: 'Home', Icon: House },
-  { id: 'visual-search', text: 'Visual search', Icon: ImagePlus },
   { id: 'likes', text: 'Liked images', Icon: Heart },
   { id: 'moodboards', text: 'Moodboards', Icon: Bookmark },
   { id: 'interests', text: 'Interests', Icon: SlidersHorizontal },
@@ -99,7 +97,7 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!profile?.onboarded || isHome || browsing || section === 'interests' || section === 'visual-search') return
+    if (!profile?.onboarded || isHome || browsing || section === 'interests') return
     const controller = new AbortController()
     const load = async () => {
       try {
@@ -251,8 +249,6 @@ function App() {
       </header>
 
       {isHome && <StyleDiscovery />}
-      {section === 'visual-search' && <UploadVisualSearch open={id => openImage(id, true)}
-        onInteraction={trackInteraction} paused={imageId !== null || dialog !== null} />}
 
       {isGallery && <div className="content">
         <div className="section-heading browse-heading">

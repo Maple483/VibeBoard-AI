@@ -1,8 +1,14 @@
-from fastapi import APIRouter, HTTPException
+import json
+from collections import defaultdict
+
+from fastapi import APIRouter, HTTPException, Response
 
 from ..database import DEMO_USER, database
+from ..recommendations.catalog import read_embeddings
+from ..recommendations.moodboards import suggest_boards
 from ..recommendations.events import record_event
 from ..schemas import MoodboardCreate
+from .image_ai import ImageId
 from .images import IMAGE_SELECT, image_data, require_image
 
 router = APIRouter(prefix="/moodboards")
@@ -16,18 +22,53 @@ def require_board(db, board_id):
     return dict(row)
 
 
+def read_boards(db, image_id=None):
+    rows = db.execute("""
+        SELECT b.id, b.name, COUNT(m.image_id) AS image_count, (
+            SELECT i.url FROM moodboard_images m2 JOIN images i ON i.id = m2.image_id
+            WHERE m2.moodboard_id = b.id ORDER BY m2.rowid DESC LIMIT 1
+        ) AS cover_url, EXISTS (
+            SELECT 1 FROM moodboard_images saved WHERE saved.moodboard_id = b.id AND saved.image_id = ?
+        ) AS already_saved
+        FROM moodboards b LEFT JOIN moodboard_images m ON m.moodboard_id = b.id
+        WHERE b.user_id = ? GROUP BY b.id ORDER BY b.id DESC
+    """, (image_id, DEMO_USER))
+    boards = [dict(row) for row in rows]
+    for board in boards:
+        saved = board.pop("already_saved")
+        if image_id is not None:
+            board["already_saved"] = bool(saved)
+    return boards
+
+
 @router.get("")
 def list_boards():
     with database() as db:
-        rows = db.execute("""
-            SELECT b.id, b.name, COUNT(m.image_id) AS image_count, (
-                SELECT i.url FROM moodboard_images m2 JOIN images i ON i.id = m2.image_id
-                WHERE m2.moodboard_id = b.id ORDER BY m2.rowid DESC LIMIT 1
-            ) AS cover_url
-            FROM moodboards b LEFT JOIN moodboard_images m ON m.moodboard_id = b.id
-            WHERE b.user_id = ? GROUP BY b.id ORDER BY b.id DESC
-        """, (DEMO_USER,)).fetchall()
-    return [dict(row) for row in rows]
+        return read_boards(db)
+
+
+@router.get("/suggestions/{image_id}")
+def board_suggestions(image_id: ImageId, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    with database() as db:
+        db.execute("BEGIN")
+        row = db.execute(IMAGE_SELECT + " WHERE i.id = ?", (DEMO_USER, image_id)).fetchone()
+        if row is None:
+            raise HTTPException(404, "Image not found.")
+        artwork = image_data(row)
+        boards = read_boards(db, image_id)
+        members = defaultdict(list)
+        for member in db.execute("""
+            SELECT m.moodboard_id, i.id, i.styles, i.subjects
+            FROM moodboard_images m JOIN images i ON i.id = m.image_id
+            JOIN moodboards b ON b.id = m.moodboard_id
+            WHERE b.user_id = ?
+        """, (DEMO_USER,)):
+            members[member["moodboard_id"]].append({
+                "id": member["id"], "styles": json.loads(member["styles"]), "subjects": json.loads(member["subjects"]),
+            })
+        embeddings = read_embeddings(db) if members else {}
+    return {"boards": boards, "suggested": suggest_boards(artwork, boards, members, embeddings)}
 
 
 @router.post("", status_code=201)

@@ -44,13 +44,13 @@ The first run requires internet access for the checkpoint and processor files. T
 
 The command processes the local gallery and stores 512-dimensional unit vectors, image fingerprints, the model name and revision, and suggested tags with cosine scores. Rerun it after adding or replacing an asset. Entries that match the file bytes, model revision, and tag prompts are skipped. Individual unreadable files are reported, and a later run can resume from the images already stored.
 
-## Visual inspiration search
+## Similar artwork and moodboard suggestions
 
-- Open an artwork and go to **Visually similar images**. **Full artwork** uses its stored CLIP embedding when available.
-- Choose **Select a region**, drag out a rectangle, then adjust its handle or sliders. Review the preview and choose **Search selected region**. **Reset region** selects the full image.
-- Choose **Visual search** in the navigation to upload a JPG, PNG, or WebP. Uploads must be still images, at most 8 MiB and 16 megapixels, with each side between 16 and 4096 pixels. Search processes the upload in memory. Use the suggested style, choose a style yourself, or select **Any art style**. An uncertain suggestion defaults to all styles.
+Open an artwork to see **Visually similar images** from the existing CLIP embeddings. The normal gallery, artwork details, and moodboards run without loading the CLIP model at startup.
 
-Results put the reference's style first, followed by other styles. The selected artwork and exact duplicate gallery files are excluded. Results can open the same artwork details, including likes, moodboards and tutorials. Catalog images need compatible stored embeddings. Install CLIP and run the embedding command above if the gallery has none. Region and upload search use the cached model on demand. Existing current embeddings and compatible two-tower checkpoints are reusable.
+Select **Save to moodboard** to see up to three suggestions based on the board name, shared subjects and styles, and CLIP similarity to artwork saved on each board. Explanations identify the matching signals. Metadata can still produce suggestions when vectors are missing, including for empty boards with relevant names. Weak matches and boards that already contain the artwork are excluded from suggestions.
+
+Search **All moodboards** by name to select any other board, or choose **Create new moodboard** to enter a name. Select a board and confirm **Save to selected moodboard**, or confirm **Create and save**. Suggestions alone never save artwork.
 
 ## Browse and search by style
 
