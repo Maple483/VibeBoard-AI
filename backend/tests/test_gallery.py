@@ -34,13 +34,18 @@ class GalleryTests(TestCase):
         self.assertEqual(mix_gallery([], {}, set(), {}, ratios), [])
 
     def test_cursor_keeps_order_across_interactions_and_filters(self):
-        initial = self.page(limit=30)
+        with database.database() as db:
+            db.executemany("""
+                INSERT INTO images (title, category, url, attribution, source_url, shape, position, styles)
+                VALUES (?, 'Fine Art', ?, '', '', 0, ?, '["Sketching"]')
+            """, [(f"Sketch {i}", f"/test/{i}.jpg", 1000 + i) for i in range(35)])
+        initial = self.page(limit=30, style="Sketching")
         self.assertIn("Sketching", initial["images"][0]["styles"])
-        first = self.page(limit=10)
+        first = self.page(limit=10, style="Sketching")
         self.assertEqual(first["images"], initial["images"][:10])
         target = initial["images"][11]["id"]
         self.client.put(f"/api/images/{target}/like").raise_for_status()
-        next_page = self.page(cursor=first["next_cursor"])
+        next_page = self.page(style="Sketching", cursor=first["next_cursor"])
         self.assertEqual([image["id"] for image in next_page["images"]],
                          [image["id"] for image in initial["images"][10:20]])
         self.assertTrue(next(image["liked"] for image in next_page["images"] if image["id"] == target))
@@ -53,12 +58,31 @@ class GalleryTests(TestCase):
             seen.update(ids)
             if not current["next_cursor"]:
                 break
-            current = self.page(cursor=current["next_cursor"])
-        self.assertEqual(len(seen), len(self.client.get("/api/images").json()))
-        response = self.client.get("/api/gallery", params={"style": "Sketching", "cursor": first["next_cursor"]})
+            current = self.page(style="Sketching", cursor=current["next_cursor"])
+        self.assertEqual(len(seen), len(self.client.get("/api/images?style=Sketching").json()))
+        response = self.client.get("/api/gallery", params={"style": "Cartoon", "cursor": first["next_cursor"]})
         self.assertEqual(response.status_code, 400)
         with patch("backend.routes.gallery.monotonic", return_value=10**12):
-            self.assertEqual(self.client.get("/api/gallery", params={"cursor": first["next_cursor"]}).status_code, 410)
+            self.assertEqual(self.client.get("/api/gallery", params={"style": "Sketching", "cursor": first["next_cursor"]}).status_code, 410)
+
+    def test_all_is_one_finite_union_of_homepage_styles(self):
+        with database.database() as db:
+            db.execute(
+                "UPDATE images SET styles = ? WHERE id = 850001001",
+                ('["Cartoon", "Sketching"]',),
+            )
+        supported = {"Cartoon", "Sketching", "Doodling", "Line Art", "Pop Art", "Architectural Drawing", "Fashion"}
+        catalog = self.client.get("/api/images").json()
+        expected = {image["id"] for image in catalog if supported.intersection(image["styles"])}
+        all_artwork = self.page(style="All", limit=1)
+        self.assertIsNone(all_artwork["next_cursor"])
+        actual = [image["id"] for image in all_artwork["images"]]
+        self.assertEqual(set(actual), expected)
+        self.assertEqual(len(actual), len(expected))
+        self.assertNotIn(1366919, actual)
+        searched = self.page(q="mountains")
+        self.assertIsNone(searched["next_cursor"])
+        self.assertEqual({image["id"] for image in searched["images"]}, {850001003, 850001004})
 
     def test_small_style_and_scoped_search(self):
         style = self.page(style="Sketching")

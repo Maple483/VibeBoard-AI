@@ -46,6 +46,11 @@ def gallery(request: Request, response: Response, style: str = Query("", max_len
             q: str = Query("", max_length=120), limit: int = Query(10, ge=1, le=30),
             cursor: str = Query("", max_length=60)):
     response.headers["Cache-Control"] = "no-store"
+    if style.strip().casefold() in ("", "all"):
+        if cursor:
+            raise HTTPException(400, "The All gallery has a single collection.")
+        return {"images": list_images(request, q=q, ranked=True, depth_mix=True, supported_only=True),
+                "next_cursor": None}
     sessions = request.app.state.gallery_sessions
     if cursor:
         token, _, index = cursor.partition(":")

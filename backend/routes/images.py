@@ -37,7 +37,7 @@ def images(request: Request, q: str = Query("", max_length=120), category: str =
     return list_images(request, q, category, personalized, style, ranked)
 
 
-def list_images(request, q="", category="", personalized=False, style="", ranked=False, depth_mix=False):
+def list_images(request, q="", category="", personalized=False, style="", ranked=False, depth_mix=False, supported_only=False):
     query = " ".join(words(q))
     style_key = style.strip().casefold()
     selected_style = next((name for name in ART_STYLES if name.casefold() == style_key), None)
@@ -52,6 +52,8 @@ def list_images(request, q="", category="", personalized=False, style="", ranked
         """, (DEMO_USER, category, category, personalized, DEMO_USER, DEMO_USER))
         catalog = [image_data(row) for row in rows]
         candidates = catalog
+        if supported_only:
+            candidates = [image for image in candidates if DISCOVERY_STYLES.keys() & set(image["styles"])]
         if selected_style:
             candidates = [image for image in candidates if selected_style in image["styles"]]
         if not query and ranked:

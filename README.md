@@ -54,11 +54,11 @@ Results put the reference's style first, followed by other styles. The selected 
 
 ## Browse and search by style
 
-Home shows **All**, **Cartoon**, **Sketching**, **Doodling**, **Line Art**, **Pop Art**, **Architectural Drawing**, and **Fashion**. Open a card for a personalized gallery, or type a subject into the search bar. Home search spans the catalog. Gallery search keeps the selected style, and the style tabs keep the query. Try **Sketching** with **mountains**, **Cartoon** with **animals**, **Line Art** with **flowers**, or **Architectural Drawing** with **buildings**.
+Home shows **All**, **Cartoon**, **Sketching**, **Doodling**, **Line Art**, **Pop Art**, **Architectural Drawing**, and **Fashion**. Open a card for a personalized gallery, or type a subject into the search bar. Home search spans the supported homepage styles. Gallery search keeps the selected style, and the style tabs keep the query. Try **Sketching** with **mountains**, **Cartoon** with **animals**, **Line Art** with **flowers**, or **Architectural Drawing** with **buildings**.
 
-New users can select several styles and land in their personalized All gallery. Change these choices in **Interests**. The additive SQLite migration keeps existing category preferences and activity. Browse and recommendation ranking use selected styles, recent recorded subjects, and CLIP where available. Likes and saves carry more weight than views. Impressions provide a small novelty adjustment in style galleries. Drawing activity is absent from the ranking because the app does not record it.
+New users can select several styles and land in their personalized All gallery. All shows the union of the seven named styles once, with one entry per artwork. Reference photos outside those styles remain available through the existing catalog and artwork features. Change these choices in **Interests**. The additive SQLite migration keeps existing category preferences and activity. Browse and recommendation ranking use selected styles, recent recorded subjects, and CLIP where available. Likes and saves carry more weight than views. Impressions provide a small novelty adjustment in style galleries. Drawing activity is absent from the ranking because the app does not record it.
 
-Each gallery loads ten artworks at a time. Personalized slots use the existing adaptive or compatible learned ranker, with recorded subjects, style interests, and available CLIP vectors. Discovery slots favor unseen work, unfamiliar and varied subjects, and artwork that is visually distinct from earlier results. All picks come from the selected style.
+Each individual style gallery loads ten artworks at a time. All loads the finite collection in one request and shows an end-of-gallery message. Personalized slots use the existing adaptive or compatible learned ranker, with recorded subjects, style interests, and available CLIP vectors. Discovery slots favor unseen work, unfamiliar and varied subjects, and artwork that is visually distinct from earlier results. All picks come from the selected style.
 
 | Feed positions | Personalized | Discovery |
 | --- | ---: | ---: |
@@ -69,7 +69,7 @@ Each gallery loads ten artworks at a time. Personalized slots use the existing a
 
 The per-ten quotas are set in `backend/recommendations/settings.py`. Slots are distributed within each block. Small galleries return the available artwork. Interactions inform the next gallery session. The current order remains fixed until the gallery is reopened, changed, or refreshed.
 
-The [gallery API](http://127.0.0.1:8000/api/gallery?style=Sketching) returns artworks and a next cursor when more results are available. The cursor references the frozen order for the selected style and query. It expires after an hour of inactivity or when the backend restarts. A busy server may evict older sessions. The UI offers a reload if the session expires. Likes update independently of the frozen order.
+The [gallery API](http://127.0.0.1:8000/api/gallery?style=Sketching) returns artworks and a next cursor when more results are available within an individual style. All returns the full eligible collection with no next cursor. The cursor references the frozen order for the selected style and query. It expires after an hour of inactivity or when the backend restarts. A busy server may evict older sessions. The UI offers a reload if the session expires. Likes update independently of the frozen order.
 
 Typed searches use metadata and cached CLIP semantic matching when available. They keep the style filter and paginate only the matching results. The existing `/api/images` endpoint is still available.
 

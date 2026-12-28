@@ -9,7 +9,7 @@ export default function GalleryFeed({ style, query, emptyMessage, likeChanges, .
   const [error, setError] = useState(null)
   const activeRequest = useRef(null)
   const sentinel = useRef(null)
-  const next = page?.next_cursor
+  const next = style ? page?.next_cursor : null
 
   const load = useCallback(async (cursor = '') => {
     if (activeRequest.current) return
