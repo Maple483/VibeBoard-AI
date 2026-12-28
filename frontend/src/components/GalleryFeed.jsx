@@ -54,7 +54,7 @@ export default function GalleryFeed({ style, query, emptyMessage, likeChanges, .
   return <State loading={!page && loading} error={!page && error?.message} retry={() => load()}
     empty={page?.images.length === 0 && !next ? ['No images found', emptyMessage] : null}>
     {page && <>
-      <Gallery {...actions} paged images={page.images.map(image => ({
+      <Gallery {...actions} images={page.images.map(image => ({
         ...image, liked: likeChanges[image.id] ?? image.liked,
       }))} />
       <div className="gallery-next" ref={sentinel}>

@@ -75,6 +75,8 @@ Typed searches use metadata and cached CLIP semantic matching when available. Th
 
 The existing two-tower model remains optional. Style preferences and observed subjects are blended with its scores at serving time. Generate embeddings for the new previews to enable CLIP similarity on them. Adding those vectors changes the embedded catalog signature, so retrain to use the two-tower model on the expanded catalog. Adaptive recommendations work before either step. The paging and mixing update itself requires no retraining or embedding regeneration for an unchanged gallery.
 
+The artwork grid stacks cards in responsive columns with small gaps and preserves the previews' natural aspect ratios. Card controls stay in reading order when scrolling and resizing. For the layout unit tests, run `node --test frontend/tests/masonry.test.js` from the repository root.
+
 ### Bundled artwork
 
 The 14 additional Wikimedia Commons previews carry original links, artist credits, and licenses in `backend/gallery.json`. Local JPEG previews may be resized. A fresh SQLite gallery has 57 entries under **All**, including reference photos and artwork from earlier releases. Its discovery styles contain 2 Cartoon, 3 Sketching, 2 Doodling, 2 Line Art, 2 Pop Art, 2 Architectural Drawing, and 2 Fashion works. A work can belong to multiple styles. Museum imports can change these counts.

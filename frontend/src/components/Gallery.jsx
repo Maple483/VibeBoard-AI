@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Bookmark, Heart, ImageOff, X } from 'lucide-react'
 import { artworkStyle } from '../discovery'
 import useImpressions from '../hooks/useImpressions'
+import useMasonry from '../hooks/useMasonry'
 
 export function Photo({ src, fallbackSrc, alt, className = '', eager = false, referrerPolicy, style, onLoad }) {
   const [failed, setFailed] = useState(null)
@@ -17,21 +18,27 @@ export function Photo({ src, fallbackSrc, alt, className = '', eager = false, re
       </div>
 }
 
-export function Gallery({ images, onLike, onSave, onRemove, onOpen, busy, onImpression, impressionsPaused, paged = false }) {
+function CardMedia({ image, onOpen, onLike, busy }) {
+  const [loaded, setLoaded] = useState(null)
+  return <div className={'pin-media shape-' + image.shape} data-impression-id={image.id} data-preview-ready={loaded === image.url}>
+    <button type="button" className="pin-open" aria-label={'Open ' + image.title}
+      onClick={() => onOpen(image.id)}>
+      <Photo src={image.url} alt="" onLoad={() => setLoaded(image.url)} />
+    </button>
+    <button type="button" className={'like-button ' + (image.liked ? 'liked' : '')}
+      aria-label={(image.liked ? 'Unlike ' : 'Like ') + image.title} aria-pressed={image.liked}
+      disabled={busy === image.id} onClick={() => onLike(image)}>
+      <Heart size={18} fill={image.liked ? 'currentColor' : 'none'} />
+    </button>
+  </div>
+}
+
+export function Gallery({ images, onLike, onSave, onRemove, onOpen, busy, onImpression, impressionsPaused }) {
   const grid = useImpressions(images, onImpression, impressionsPaused)
-  return <div className={paged ? "gallery gallery-paged" : "gallery"} ref={grid}>
+  useMasonry(grid, images)
+  return <div className="gallery" ref={grid}>
     {images.map(image => <article key={image.id} className="pin">
-      <div className={'pin-media shape-' + image.shape} data-impression-id={image.id}>
-        <button type="button" className="pin-open" aria-label={'Open ' + image.title}
-          onClick={() => onOpen(image.id)}>
-          <Photo src={image.url} alt="" />
-        </button>
-        <button type="button" className={'like-button ' + (image.liked ? 'liked' : '')}
-          aria-label={(image.liked ? 'Unlike ' : 'Like ') + image.title} aria-pressed={image.liked}
-          disabled={busy === image.id} onClick={() => onLike(image)}>
-          <Heart size={18} fill={image.liked ? 'currentColor' : 'none'} />
-        </button>
-      </div>
+      <CardMedia image={image} onOpen={onOpen} onLike={onLike} busy={busy} />
       <div className="pin-info">
         <div className="min-w-0">
           <h3>{image.title}</h3>
