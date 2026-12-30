@@ -61,6 +61,19 @@ From the repository root in Windows PowerShell, run `\.venv\Scripts\python.exe -
 MiniLM runs on CPU and stores its 384-dimensional text vectors alongside the default text vectors. CLIP remains in its own image/text space. Requests never download MiniLM weights. If the model is unavailable, the offline text index still works. [MiniLM model and Apache-2.0 license](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
 
 Run `\.venv\Scripts\python.exe -m backend.scripts.evaluate_coach` for the isolated eight-question offline retrieval evaluation. The initial corpus scores Recall@1 **1.000**, Recall@3 **1.000**, and MRR@3 **1.000**. Each test has one expected source. The small hand-authored set checks these guides and does not measure general retrieval or model answer quality.
+```mermaid
+flowchart LR
+    A[Artwork detail and crop selector] --> B[FastAPI coach]
+    B --> C[Stored crop and pixel palette]
+    B --> D[SQLite text evidence]
+    C --> E[Optional vision generation]
+    D --> E
+    C --> F[Answer and source cards]
+    D --> F
+    E --> F
+    B --> G[Existing YouTube matcher]
+```
+
 The Coach validates a selected crop against the stored image, measures its visible pixel colours locally, retrieves licensed technique sections and optionally sends the crop and retrieved context to a vision provider. For ambiguous follow-ups, the preceding question helps guide retrieval. Responses link to source metadata verified by the backend. Optional CLIP crop hints use the existing cache when `VIBEBOARD_COACH_CLIP=1`. The model suggests techniques and materials. Pixel values cannot establish the artist’s exact pigment, graphite grade, or equipment.
 
 The core Coach requires no API key. To add vision-generated answers, add these settings to the backend `.env` and restart FastAPI:
@@ -76,6 +89,16 @@ Set the key in the local file using your key from the [OpenAI API dashboard](htt
 For local vision, install and run Ollama, download a vision model with `ollama pull gemma4`, and set `VIBEBOARD_COACH_PROVIDER=ollama` and `VIBEBOARD_COACH_MODEL=gemma4`. Ollama uses the local server on port 11434 and has no per-request API fee. Expect a model download and CPU or GPU resources appropriate for the selected model. Missing credentials, timeouts and quota errors leave the local references usable. [Ollama vision API](https://docs.ollama.com/capabilities/vision)
 
 Coach routes expose region analysis, questions, technique-specific tutorials and knowledge retrieval. Questions and crops use dedicated POST routes. YouTube matching continues to use the existing consent, query cache, quota handling and curated fallback.
+To use the Coach, start the backend and frontend with the PowerShell commands at the top of this README. Open an artwork in **Sketching**, **Line Art**, or **Architectural Drawing** and choose **Ask AI Coach**. Draw, move or resize the box and check the preview. On a building drawing, ask “How do I draw this perspective?” followed by “What about materials?” Ask “What colours are present here?” to check measured swatches. On a sketch, try “Which pencil grades could I use to shade this region?” Select **Clear conversation** to start over with the same crop or **Close coach** to return to the usual detail view.
+Run the automated checks from the root folder:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements-test.txt
+.\.venv\Scripts\python.exe -m unittest discover -s backend/tests
+node --test frontend/tests/coachRequest.test.js frontend/tests/regionSelection.test.js frontend/tests/masonry.test.js
+npm.cmd --prefix frontend run build
+```
+
 ## Community artwork and AI autofill
 
 Select **Upload Artwork** to preview a JPG, PNG, or WebP. The upload limit is 8 MiB, with sides from 16 to 4096 pixels and at most 16 megapixels. Choose **Generate AI suggestions** to suggest a title, style, subject, medium, and tags. The fields remain editable, and low-confidence suggestions can be blank. Autofill requires the optional cached CLIP model. The preview and manual fields work before CLIP setup.

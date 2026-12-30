@@ -6,6 +6,8 @@ import { Photo, likeCountLabel } from './Gallery'
 import State from './State'
 import RelatedTutorials from './RelatedTutorials'
 import RegionSearch from './RegionSearch'
+import RegionPicker from './RegionPicker'
+import CoachChat, { COACH_STYLES } from './CoachChat'
 import ArtworkViewer from './ArtworkViewer'
 import useImageResource from '../hooks/useImageResource'
 import useImpressions from '../hooks/useImpressions'
@@ -16,6 +18,9 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
   const panel = useRef(null)
   const [viewing, setViewing] = useState(false)
   const [selectingRegion, setSelectingRegion] = useState(false)
+  const [coaching, setCoaching] = useState(false)
+  const [coachRegion, setCoachRegion] = useState(null)
+  const coachButton = useRef(null)
   const lastViewed = useRef(null)
   const detail = useImageResource(imageId, api.image, revision)
   const similar = useImageResource(imageId, api.similar)
@@ -34,6 +39,8 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
   useEffect(() => {
     setViewing(false)
     setSelectingRegion(false)
+    setCoaching(false)
+    setCoachRegion(null)
     modal.current.querySelector('.image-dialog-body').scrollTop = 0
     if (panel.current) panel.current.scrollTop = 0
     dismiss.current.focus({ preventScroll: true })
@@ -49,8 +56,20 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
     close()
   }
 
+  function openCoach() {
+    setCoaching(true)
+    panel.current.scrollTop = 0
+    modal.current.querySelector('.image-dialog-body').scrollTop = 0
+  }
+
+  function closeCoach() {
+    setCoaching(false)
+    setCoachRegion(null)
+    coachButton.current?.focus()
+  }
+
   return <dialog ref={modal} aria-label={image?.title || 'Image detail'} className="image-dialog"
-    onCancel={event => { event.preventDefault(); closeDetail() }}>
+    onCancel={event => { event.preventDefault(); if (coaching) closeCoach(); else closeDetail() }}>
     <div className="image-dialog-bar">
       {notice && <span className="detail-notice" role="status">{notice}</span>}
       <button ref={dismiss} type="button" className="icon-button" aria-label="Close image detail" onClick={closeDetail}>
@@ -61,12 +80,18 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
       <State error={detail.error} loading={!image} retry={detail.retry}>
         {image && <>
           <div className="image-detail">
-            <button type="button" className="detail-preview" aria-label={'Enlarge ' + image.title}
+            {coaching ? <div className="coach-region">
+              <RegionPicker image={image} onSelection={setCoachRegion}>{({ selection, reset }) =>
+                <button className="subtle-button" type="button" disabled={!selection} onClick={reset}>Reset selection</button>
+              }</RegionPicker>
+            </div> : <button type="button" className="detail-preview" aria-label={'Enlarge ' + image.title}
               onClick={() => setViewing(true)}>
               <Photo key={image.id} src={image.url} alt={image.title} eager />
               <span className="preview-zoom" aria-hidden="true"><ZoomIn size={19} /></span>
-            </button>
+            </button>}
             <div ref={panel} className="detail-side">
+              {coaching && <CoachChat image={image} region={coachRegion} close={closeCoach}
+                onVideoClick={() => onInteraction(image.id, 'tutorial_click')} />}
               <div className="detail-info">
                 <p className="detail-category">{image.category} <span>·</span> {image.medium}</p>
                 <h1>{image.title}</h1>
@@ -86,6 +111,11 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
                   <button type="button" className="primary" onClick={() => onSave(image)}>
                     <Bookmark size={17} /> Save to moodboard
                   </button>
+                  {image.styles.some(style => COACH_STYLES.includes(style)) &&
+                    <button ref={coachButton} type="button" className="subtle-button"
+                      aria-expanded={coaching} onClick={coaching ? closeCoach : openCoach}>
+                      <Sparkles size={17} /> Ask AI Coach
+                    </button>}
                 </div>
                 {actionError && <p role="alert" className="error">{actionError}</p>}
                 <div className="detail-tags">

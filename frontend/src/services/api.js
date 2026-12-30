@@ -52,6 +52,8 @@ export const api = {
   recommendations: signal => request('/recommendations', 'GET', undefined, signal),
   interaction: body => request('/interactions', 'POST', body, undefined, true),
   image: (id, signal) => request('/images/' + id, 'GET', undefined, signal),
+  askCoach: (id, body, signal) => request('/images/' + id + '/coach/questions', 'POST', body, signal),
+  coachTutorials: (id, body, signal) => request('/images/' + id + '/coach/tutorials', 'POST', body, signal),
   similarRegion: (id, selection, signal) => request('/images/' + id + '/similar-region', 'POST', selection, signal),
   similar: (id, signal) => request('/images/' + id + '/similar?limit=6', 'GET', undefined, signal),
   tutorials: (id, signal) => request('/images/' + id + '/tutorials', 'GET', undefined, signal),

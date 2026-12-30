@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useId, useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { api } from '../services/api'
 import useImageResource from '../hooks/useImageResource'
@@ -7,8 +7,8 @@ import State from './State'
 
 const CONSENT = 'vibeboard-youtube-tutorials-v1'
 
-function TutorialMatches({ imageId, onVideoClick }) {
-  const { value, error, retry } = useImageResource(imageId, api.tutorials)
+function TutorialMatches({ imageId, onVideoClick, lookup }) {
+  const { value, error, retry } = useImageResource(imageId, lookup)
   const tutorials = value?.tutorials
   const unavailable = value?.youtube_status === 'unavailable'
 
@@ -40,7 +40,8 @@ function TutorialMatches({ imageId, onVideoClick }) {
   </>
 }
 
-export default function RelatedTutorials({ imageId, onVideoClick }) {
+export default function RelatedTutorials({ imageId, onVideoClick, lookup = api.tutorials, heading = 'Related tutorials' }) {
+  const headingId = useId()
   const [visible, setVisible] = useState(() => {
     try { return window.localStorage.getItem(CONSENT) === 'yes' }
     catch { return false }
@@ -56,9 +57,9 @@ export default function RelatedTutorials({ imageId, onVideoClick }) {
     setVisible(show)
   }
 
-  return <section className="related-tutorials" aria-labelledby="tutorials-heading">
-    <h2 id="tutorials-heading">Related tutorials</h2>
-    {visible ? <TutorialMatches imageId={imageId} onVideoClick={onVideoClick} /> :
+  return <section className="related-tutorials" aria-labelledby={headingId}>
+    <h2 id={headingId}>{heading}</h2>
+    {visible ? <TutorialMatches imageId={imageId} onVideoClick={onVideoClick} lookup={lookup} /> :
       <div className="tutorial-consent">
         <p>By showing tutorials, you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube Terms of Service</a> and the <a href="/tutorial-privacy.html" target="_blank" rel="noreferrer">tutorial privacy notice</a>.</p>
         <button className="subtle-button" type="button" onClick={() => changeVisibility(true)}>Show tutorials</button>
