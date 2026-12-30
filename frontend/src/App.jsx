@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { Gallery, Photo } from './components/Gallery'
 import Interests from './components/Interests'
+import LikedImages from './components/LikedImages'
 import BoardDialog from './components/BoardDialog'
 import ImageDetail from './components/ImageDetail'
 import State from './components/State'
@@ -18,7 +19,7 @@ import { api } from './services/api'
 
 const navigation = [
   { id: 'home', text: 'Home', Icon: House },
-  { id: 'likes', text: 'Liked images', Icon: Heart },
+  { id: 'liked-images', text: 'Liked Images', Icon: Heart },
   { id: 'moodboards', text: 'Moodboards', Icon: Bookmark },
   { id: 'my-artwork', text: 'My Artwork', Icon: Images },
   { id: 'interests', text: 'Interests', Icon: SlidersHorizontal },
@@ -33,6 +34,7 @@ function readPage() {
     return { section: 'gallery', style, query: (params.get('q') ?? '').trim().slice(0, 120) }
   }
   if (/^moodboards\/\d+$/.test(path)) return { section, boardId }
+  if (path === 'likes') return { section: 'liked-images' }
   if (path === 'upload-artwork' || path === 'recommendations' || navigation.some(item => item.id === path)) return { section }
   return { section: 'home' }
 }
@@ -66,7 +68,7 @@ function App() {
   const browsing = section === 'gallery'
   const recommending = section === 'recommendations'
   const isGallery = browsing || recommending
-  const isLikes = section === 'likes'
+  const isLikes = section === 'liked-images'
   const isImageList = isGallery || isLikes
   const listingRevision = recommending ? revision + recommendationRevision : revision
   const resourceKey = JSON.stringify([section, boardId, query, style, profile?.styles])
@@ -290,17 +292,10 @@ function App() {
         </div>
       </div>}
 
-      {isLikes && <div className="content board-content">
-        <div className="section-heading"><h1>Liked images</h1></div>
-        {actionError && <p role="alert" className="error">{actionError}</p>}
-        <State error={current.error} loading={!current.value} retry={reload}
-          empty={current.value?.length === 0 ? ['No liked images yet', 'Tap the heart on an artwork to find it here.'] : null}
-          action={() => changePage('gallery')} actionLabel="Browse artwork">
-          {current.value && <Gallery images={current.value} onLike={updateImage}
-            onSave={image => setDialog({ image })} onOpen={openImage} busy={busy}
-            onImpression={trackInteraction} impressionsPaused={imageId !== null || dialog !== null} />}
-        </State>
-      </div>}
+      {isLikes && <LikedImages collection={current.value} error={current.error} actionError={actionError}
+        retry={reload} browse={() => changePage('gallery')} onLike={updateImage}
+        onSave={image => setDialog({ image })} onOpen={openImage} busy={busy}
+        onImpression={trackInteraction} impressionsPaused={imageId !== null || dialog !== null} />}
 
       {section === 'moodboards' && <div className="content board-content">
         {boardId && <button type="button" className="subtle-button back" onClick={() => changePage('moodboards')}>

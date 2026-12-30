@@ -60,7 +60,7 @@ Embedded uploads can enter recommendations and similar-image results. Phase 4 co
 
 ### My Artwork and training consent
 
-Open **My Artwork** to change metadata, license, or training permission, or delete a publication after confirming. Deletion removes just that artwork and its links and interactions. The app still uses one shared local demo identity. Ownership checks separate SQLite user IDs, but true multi-user ownership requires authentication before exposing this app to other users.
+Open **My Artwork** to change metadata, license, or training permission, or delete a publication after confirming. Deletion removes just that artwork and its links and interactions. The app assigns ownership to the local browser profile. An account authentication system is required for public use.
 
 Publishing permission and training consent are separate. Artwork training is off by default, and the separate **My Artwork** consent for recorded interactions is also off by default. Offline training and evaluation use public-domain/CC0 catalog references and uploads explicitly opted in. Stored datasets also exclude interactions from users who have not opted in and interactions on artwork outside the eligible catalog. AI suggestions are retained separately from the published, reviewed metadata. Phase 4 personalization continues to work locally regardless of training consent.
 
@@ -79,6 +79,8 @@ For stored histories, use `--history stored` after opting in and collecting enou
 The first browser to open the upgraded local app claims the existing demo profile, including its saved likes and other data. Other browser profiles get their own local identity when they open VibeBoard. To try a second identity, open the app in a separate browser profile. Keep the original browser's cookie to retain access to its profile. Clearing cookies creates a new profile, while existing data stays in SQLite.
 
 Artwork counts include distinct browser profiles in this installation. Each profile can like an artwork once and can only change its own like. Counts persist in SQLite and are read again when you refresh. This is a local browser identity, with no account login, cross-device sync, or global counts. Keep the app on localhost unless you add real account authentication.
+
+Use **Liked Images** in the navigation to open your own likes after a refresh or restart. You can open details, save the artwork to a moodboard, or unlike it to remove it from this gallery. The page still accepts existing bookmarks ending in `#likes`.
 
 ## Similar artwork and moodboard suggestions
 

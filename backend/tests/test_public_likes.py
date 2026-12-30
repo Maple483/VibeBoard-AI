@@ -64,3 +64,24 @@ class PublicLikeTests(TestCase):
             board = first.post("/api/moodboards", json={"name": "Local references"}).json()
             self.assertEqual(second.get(f"/api/moodboards/{board['id']}").status_code, 404)
             self.assertEqual(second.get("/api/moodboards").json(), [])
+
+    def test_liked_gallery_keeps_each_browser_collection_and_boards_separate(self):
+        other_artwork = 850001002
+        with TestClient(app) as first, TestClient(app) as second:
+            first.put(f"/api/images/{ARTWORK}/like").raise_for_status()
+            first.put(f"/api/images/{other_artwork}/like").raise_for_status()
+            second.put(f"/api/images/{other_artwork}/like").raise_for_status()
+            board = first.post("/api/moodboards", json={"name": "Favorite drawings"}).json()
+            first.put(f"/api/moodboards/{board['id']}/images/{ARTWORK}").raise_for_status()
+            first_cookie, second_cookie = first.cookies, second.cookies
+            self.assertEqual([image["id"] for image in first.get("/api/likes").json()], [other_artwork, ARTWORK])
+            self.assertEqual([image["id"] for image in second.get("/api/likes").json()], [other_artwork])
+        with TestClient(app, cookies=first_cookie) as first:
+            first.delete(f"/api/images/{ARTWORK}/like").raise_for_status()
+            self.assertEqual([image["id"] for image in first.get("/api/likes").json()], [other_artwork])
+            saved = first.get(f"/api/moodboards/{board['id']}").json()["images"]
+            self.assertEqual([image["id"] for image in saved], [ARTWORK])
+            self.assertEqual(saved[0]["like_count"], 0)
+        with TestClient(app, cookies=second_cookie) as second:
+            likes = second.get("/api/likes").json()
+            self.assertEqual([(image["id"], image["like_count"]) for image in likes], [(other_artwork, 2)])
