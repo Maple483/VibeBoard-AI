@@ -1,9 +1,10 @@
 from typing import Annotated
 
 import numpy as np
-from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi import APIRouter, HTTPException, Path, Query, Response
 
 from ..database import DEMO_USER, database
+from ..image_ai.regions import Region, encode_region, local_artwork_bytes, rank_regions, region_pixels
 from ..image_ai.settings import MODEL_NAME, MODEL_REVISION, TAG_SET_ID
 from ..image_ai.vectors import cosine_scores, decode_vector
 from .images import IMAGE_COLUMNS, IMAGE_SELECT, image_data, require_image
@@ -63,3 +64,24 @@ def similar_images(image_id: ImageId, limit: int = Query(6, ge=1, le=50)):
         del image["vector"]
         results.append({**image, "similarity": float(scores[index])})
     return results
+
+@router.post("/{image_id}/similar-region")
+def similar_region(image_id: ImageId, selection: Region, response: Response, limit: int = Query(6, ge=1, le=12)):
+    response.headers["Cache-Control"] = "no-store"
+    with database() as db:
+        row = db.execute(IMAGE_SELECT + " WHERE i.id = ?", (DEMO_USER, image_id)).fetchone()
+        if row is None:
+            raise HTTPException(404, "Image not found.")
+        reference = image_data(row)
+        stored = db.execute("SELECT image_bytes FROM community_artworks WHERE image_id = ?", (image_id,)).fetchone()
+        candidates = db.execute(f"""
+            SELECT {IMAGE_COLUMNS}, e.vector, e.image_fingerprint FROM images i
+            JOIN image_embeddings e ON e.image_id = i.id
+            WHERE {MODEL_FILTER} AND i.id <> ? ORDER BY i.position, i.id
+        """, (DEMO_USER, MODEL_NAME, MODEL_REVISION, image_id)).fetchall()
+
+    content = stored["image_bytes"] if stored else local_artwork_bytes(reference["url"])
+    crop = region_pixels(content, selection)
+    if not candidates:
+        return {"same_style": [], "other_styles": []}
+    return rank_regions(reference, content, candidates, encode_region(crop), image_data, limit)

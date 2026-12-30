@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Bookmark, Heart, Sparkles, X, ZoomIn } from 'lucide-react'
+import { Bookmark, Crop, Heart, Sparkles, X, ZoomIn } from 'lucide-react'
 import { artworkStyle } from '../discovery'
 import { api } from '../services/api'
 import { Photo } from './Gallery'
 import State from './State'
 import RelatedTutorials from './RelatedTutorials'
+import RegionSearch from './RegionSearch'
 import ArtworkViewer from './ArtworkViewer'
 import useImageResource from '../hooks/useImageResource'
 import useImpressions from '../hooks/useImpressions'
@@ -14,10 +15,11 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
   const dismiss = useRef(null)
   const panel = useRef(null)
   const [viewing, setViewing] = useState(false)
+  const [selectingRegion, setSelectingRegion] = useState(false)
   const lastViewed = useRef(null)
   const detail = useImageResource(imageId, api.image, revision)
   const similar = useImageResource(imageId, api.similar)
-  const similarGrid = useImpressions(similar.value, onInteraction, impressionsPaused || viewing || !detail.value)
+  const similarGrid = useImpressions(similar.value, onInteraction, impressionsPaused || viewing || selectingRegion || !detail.value)
   const image = detail.value
   const viewedId = image?.id
 
@@ -31,6 +33,7 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
   useEffect(() => { modal.current.showModal() }, [])
   useEffect(() => {
     setViewing(false)
+    setSelectingRegion(false)
     modal.current.querySelector('.image-dialog-body').scrollTop = 0
     if (panel.current) panel.current.scrollTop = 0
     dismiss.current.focus({ preventScroll: true })
@@ -92,6 +95,9 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
               <RelatedTutorials imageId={image.id} onVideoClick={() => onInteraction(image.id, 'tutorial_click')} />
               <section className="detail-similar" aria-labelledby="similar-heading">
                 <h2 id="similar-heading">Visually similar images</h2>
+                <button type="button" className="subtle-button region-trigger" onClick={() => setSelectingRegion(true)}>
+                  <Crop size={16} /> Find similar details
+                </button>
                 <State loading={!similar.value} error={similar.error} retry={similar.retry}
                   empty={similar.value?.length === 0 ? ['No similar images yet', image.embedding_ready
                     ? 'Other images need embeddings before they can be compared.'
@@ -107,6 +113,7 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
             </div>
           </div>
           {viewing && <ArtworkViewer image={image} close={() => setViewing(false)} />}
+          {selectingRegion && <RegionSearch key={image.id} image={image} close={() => setSelectingRegion(false)} open={open} />}
         </>}
       </State>
     </div>

@@ -76,7 +76,7 @@ For stored histories, use `--history stored` after opting in and collecting enou
 
 ## Similar artwork and moodboard suggestions
 
-Open an artwork to see **Visually similar images** from the existing CLIP embeddings. The normal gallery, artwork details, and moodboards run without loading the CLIP model at startup.
+Open an artwork to see **Visually similar images** from the existing CLIP embeddings. Use **Find similar details** to open a region selector, then drag to draw or move the rectangle, or resize it at a corner. Arrow keys move the selection or a focused corner. Preview, reset, cancel, or search the region. The selected box maps to the intrinsic pixels of the same stored image shown in the selector. Remote originals are not fetched. Results list matching art styles first, then other styles, and exclude the reference and duplicate assets. The gallery needs embeddings and the local CLIP cache for crop queries. The normal gallery, artwork details, and moodboards run without loading the CLIP model at startup.
 
 Select **Save to moodboard** to see up to three suggestions based on the board name, shared subjects and styles, and CLIP similarity to artwork saved on each board. Explanations identify the matching signals. Metadata can still produce suggestions when vectors are missing, including for empty boards with relevant names. Weak matches and boards that already contain the artwork are excluded from suggestions.
 
