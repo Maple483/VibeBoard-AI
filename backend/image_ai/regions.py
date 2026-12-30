@@ -51,6 +51,11 @@ def local_artwork_bytes(url):
         raise HTTPException(404, "The stored artwork image is unavailable.") from error
 
 
+def artwork_bytes(db, artwork):
+    stored = db.execute("SELECT image_bytes FROM community_artworks WHERE image_id = ?", (artwork["id"],)).fetchone()
+    return stored["image_bytes"] if stored else local_artwork_bytes(artwork["url"])
+
+
 def encode_region(image):
     try:
         # The same lazy cached encoder is used by subject search and upload autofill.

@@ -32,7 +32,7 @@ class RegionSearchTests(TestCase):
         directory = self.enterContext(TemporaryDirectory())
         self.enterContext(patch.object(database, "DB_PATH", Path(directory) / "region.sqlite3"))
         self.client = self.enterContext(TestClient(app))
-        self.enterContext(patch("backend.routes.image_ai.local_artwork_bytes", return_value=reference_bytes()))
+        self.enterContext(patch("backend.image_ai.regions.local_artwork_bytes", return_value=reference_bytes()))
         self.path = f"/api/images/{REFERENCE}/similar-region"
         self.query = np.eye(1, EMBEDDING_DIM, dtype="<f4")[0]
 
@@ -77,7 +77,7 @@ class RegionSearchTests(TestCase):
                     description, published_at, sharing_confirmed, embedding_status)
                 VALUES (?, 1, ?, ?, 'cat', '', '2026-01-01', 1, 'ready')
             """, (REFERENCE, "fixture", reference_bytes()))
-        with patch("backend.routes.image_ai.local_artwork_bytes") as local, patch(
+        with patch("backend.image_ai.regions.local_artwork_bytes") as local, patch(
             "backend.routes.image_ai.encode_region", return_value=self.query
         ):
             response = self.client.post(self.path, json=REGION)

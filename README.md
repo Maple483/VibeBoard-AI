@@ -61,6 +61,21 @@ From the repository root in Windows PowerShell, run `\.venv\Scripts\python.exe -
 MiniLM runs on CPU and stores its 384-dimensional text vectors alongside the default text vectors. CLIP remains in its own image/text space. Requests never download MiniLM weights. If the model is unavailable, the offline text index still works. [MiniLM model and Apache-2.0 license](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
 
 Run `\.venv\Scripts\python.exe -m backend.scripts.evaluate_coach` for the isolated eight-question offline retrieval evaluation. The initial corpus scores Recall@1 **1.000**, Recall@3 **1.000**, and MRR@3 **1.000**. Each test has one expected source. The small hand-authored set checks these guides and does not measure general retrieval or model answer quality.
+The Coach validates a selected crop against the stored image, measures its visible pixel colours locally, retrieves licensed technique sections and optionally sends the crop and retrieved context to a vision provider. For ambiguous follow-ups, the preceding question helps guide retrieval. Responses link to source metadata verified by the backend. Optional CLIP crop hints use the existing cache when `VIBEBOARD_COACH_CLIP=1`. The model suggests techniques and materials. Pixel values cannot establish the artist’s exact pigment, graphite grade, or equipment.
+
+The core Coach requires no API key. To add vision-generated answers, add these settings to the backend `.env` and restart FastAPI:
+
+```dotenv
+VIBEBOARD_COACH_PROVIDER=openai
+VIBEBOARD_COACH_MODEL=gpt-5.4-mini
+OPENAI_API_KEY=
+```
+
+Set the key in the local file using your key from the [OpenAI API dashboard](https://platform.openai.com/api-keys). When OpenAI is enabled, a submitted question can send the selected crop, gallery metadata, recent questions and cited guide passages to OpenAI. The app does not persist the conversation. Live pricing for the default model is $0.75 per million input tokens and $4.50 per million output tokens at the standard rate when this documentation was verified. Image token usage depends on the crop and model. For example, 2,500 billable input tokens and 600 output tokens cost roughly $0.0046 before taxes or other changes in pricing. [Model and pricing](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
+
+For local vision, install and run Ollama, download a vision model with `ollama pull gemma4`, and set `VIBEBOARD_COACH_PROVIDER=ollama` and `VIBEBOARD_COACH_MODEL=gemma4`. Ollama uses the local server on port 11434 and has no per-request API fee. Expect a model download and CPU or GPU resources appropriate for the selected model. Missing credentials, timeouts and quota errors leave the local references usable. [Ollama vision API](https://docs.ollama.com/capabilities/vision)
+
+Coach routes expose region analysis, questions, technique-specific tutorials and knowledge retrieval. Questions and crops use dedicated POST routes. YouTube matching continues to use the existing consent, query cache, quota handling and curated fallback.
 ## Community artwork and AI autofill
 
 Select **Upload Artwork** to preview a JPG, PNG, or WebP. The upload limit is 8 MiB, with sides from 16 to 4096 pixels and at most 16 megapixels. Choose **Generate AI suggestions** to suggest a title, style, subject, medium, and tags. The fields remain editable, and low-confidence suggestions can be blank. Autofill requires the optional cached CLIP model. The preview and manual fields work before CLIP setup.

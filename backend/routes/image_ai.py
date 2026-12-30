@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Path, Query, Response
 
 from ..database import database
 from ..identity import current_user_id
-from ..image_ai.regions import Region, encode_region, local_artwork_bytes, rank_regions, region_pixels
+from ..image_ai.regions import Region, artwork_bytes, encode_region, rank_regions, region_pixels
 from ..image_ai.settings import MODEL_NAME, MODEL_REVISION, TAG_SET_ID
 from ..image_ai.vectors import cosine_scores, decode_vector
 from .images import IMAGE_COLUMNS, IMAGE_SELECT, image_data, require_image
@@ -74,14 +74,13 @@ def similar_region(image_id: ImageId, selection: Region, response: Response, lim
         if row is None:
             raise HTTPException(404, "Image not found.")
         reference = image_data(row)
-        stored = db.execute("SELECT image_bytes FROM community_artworks WHERE image_id = ?", (image_id,)).fetchone()
+        content = artwork_bytes(db, reference)
         candidates = db.execute(f"""
             SELECT {IMAGE_COLUMNS}, e.vector, e.image_fingerprint FROM images i
             JOIN image_embeddings e ON e.image_id = i.id
             WHERE {MODEL_FILTER} AND i.id <> ? ORDER BY i.position, i.id
         """, (current_user_id(), MODEL_NAME, MODEL_REVISION, image_id)).fetchall()
 
-    content = stored["image_bytes"] if stored else local_artwork_bytes(reference["url"])
     crop = region_pixels(content, selection)
     if not candidates:
         return {"same_style": [], "other_styles": []}
