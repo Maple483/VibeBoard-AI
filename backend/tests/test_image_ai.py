@@ -165,7 +165,8 @@ class ImageAITests(unittest.TestCase):
             self.assertEqual(len(client.get("/api/moodboards/7").json()["images"]), 1)
             self.assertFalse(client.delete("/api/moodboards/7/images/775201").json()["saved"])
             self.assertEqual(client.get("/api/moodboards/7").json()["images"], [])
-        with TestClient(app) as client:
+            cookies = client.cookies
+        with TestClient(app, cookies=cookies) as client:
             self.assertTrue(client.get("/api/images/775201").json()["liked"])
             self.assertEqual(client.get("/api/moodboards/7").json()["name"], "References")
 

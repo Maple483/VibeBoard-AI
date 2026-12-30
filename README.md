@@ -74,6 +74,12 @@ $env:VIBEBOARD_MODEL_PATH = "models/vibeboard-consent.pt"
 
 For stored histories, use `--history stored` after opting in and collecting enough eligible likes and saves over separate time periods. Evaluation verifies the same eligible dataset snapshot. Restart FastAPI in the terminal with the checkpoint environment variable. If catalog embeddings or relevant permissions change, the app falls back safely and you can train a fresh checkpoint. Uploads never start training.
 
+## Local profiles and artwork likes
+
+The first browser to open the upgraded local app claims the existing demo profile, including its saved likes and other data. Other browser profiles get their own local identity when they open VibeBoard. To try a second identity, open the app in a separate browser profile. Keep the original browser's cookie to retain access to its profile. Clearing cookies creates a new profile, while existing data stays in SQLite.
+
+Artwork counts include distinct browser profiles in this installation. Each profile can like an artwork once and can only change its own like. Counts persist in SQLite and are read again when you refresh. This is a local browser identity, with no account login, cross-device sync, or global counts. Keep the app on localhost unless you add real account authentication.
+
 ## Similar artwork and moodboard suggestions
 
 Open an artwork to see **Visually similar images** from the existing CLIP embeddings. Use **Find similar details** to open a region selector, then drag to draw or move the rectangle, or resize it at a corner. Arrow keys move the selection or a focused corner. Preview, reset, cancel, or search the region. The selected box maps to the intrinsic pixels of the same stored image shown in the selector. Remote originals are not fetched. Results list matching art styles first, then other styles, and exclude the reference and duplicate assets. The gallery needs embeddings and the local CLIP cache for crop queries. The normal gallery, artwork details, and moodboards run without loading the CLIP model at startup.

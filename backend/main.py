@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 
 from .database import initialize
+from .identity import identify_local_profile
 from .routes import community, gallery, image_ai, images, moodboards, recommendations, tutorials
 from .tutorials.youtube import YouTubeSearch
 from .two_tower.features import DEFAULT_CHECKPOINT
@@ -38,6 +39,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="VibeBoard AI", lifespan=lifespan)
+app.middleware("http")(identify_local_profile)
 app.include_router(gallery.router, prefix="/api", tags=["Style galleries"])
 app.include_router(images.router, prefix="/api", tags=["Images and interests"])
 app.include_router(image_ai.router, prefix="/api", tags=["Image understanding"])

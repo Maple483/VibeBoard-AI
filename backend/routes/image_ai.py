@@ -3,7 +3,8 @@ from typing import Annotated
 import numpy as np
 from fastapi import APIRouter, HTTPException, Path, Query, Response
 
-from ..database import DEMO_USER, database
+from ..database import database
+from ..identity import current_user_id
 from ..image_ai.regions import Region, encode_region, local_artwork_bytes, rank_regions, region_pixels
 from ..image_ai.settings import MODEL_NAME, MODEL_REVISION, TAG_SET_ID
 from ..image_ai.vectors import cosine_scores, decode_vector
@@ -17,7 +18,7 @@ MODEL_FILTER = "e.model_name = ? AND e.model_revision = ?"
 
 def read_image_detail(db, image_id):
     db.execute("BEGIN")
-    image = db.execute(IMAGE_SELECT + " WHERE i.id = ?", (DEMO_USER, image_id)).fetchone()
+    image = db.execute(IMAGE_SELECT + " WHERE i.id = ?", (current_user_id(), image_id)).fetchone()
     if image is None:
         raise HTTPException(404, "Image not found.")
     embedding = db.execute(
@@ -49,7 +50,7 @@ def similar_images(image_id: ImageId, limit: int = Query(6, ge=1, le=50)):
             SELECT {IMAGE_COLUMNS}, e.vector FROM images i
             JOIN image_embeddings e ON e.image_id = i.id
             WHERE {MODEL_FILTER} ORDER BY i.position, i.id
-        """, (DEMO_USER, MODEL_NAME, MODEL_REVISION)).fetchall()
+        """, (current_user_id(), MODEL_NAME, MODEL_REVISION)).fetchall()
 
     query = next((decode_vector(row["vector"]) for row in rows if row["id"] == image_id), None)
     candidates = [row for row in rows if row["id"] != image_id]
@@ -69,7 +70,7 @@ def similar_images(image_id: ImageId, limit: int = Query(6, ge=1, le=50)):
 def similar_region(image_id: ImageId, selection: Region, response: Response, limit: int = Query(6, ge=1, le=12)):
     response.headers["Cache-Control"] = "no-store"
     with database() as db:
-        row = db.execute(IMAGE_SELECT + " WHERE i.id = ?", (DEMO_USER, image_id)).fetchone()
+        row = db.execute(IMAGE_SELECT + " WHERE i.id = ?", (current_user_id(), image_id)).fetchone()
         if row is None:
             raise HTTPException(404, "Image not found.")
         reference = image_data(row)
@@ -78,7 +79,7 @@ def similar_region(image_id: ImageId, selection: Region, response: Response, lim
             SELECT {IMAGE_COLUMNS}, e.vector, e.image_fingerprint FROM images i
             JOIN image_embeddings e ON e.image_id = i.id
             WHERE {MODEL_FILTER} AND i.id <> ? ORDER BY i.position, i.id
-        """, (DEMO_USER, MODEL_NAME, MODEL_REVISION, image_id)).fetchall()
+        """, (current_user_id(), MODEL_NAME, MODEL_REVISION, image_id)).fetchall()
 
     content = stored["image_bytes"] if stored else local_artwork_bytes(reference["url"])
     crop = region_pixels(content, selection)

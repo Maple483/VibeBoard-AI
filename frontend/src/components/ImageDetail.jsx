@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Bookmark, Crop, Heart, Sparkles, X, ZoomIn } from 'lucide-react'
 import { artworkStyle } from '../discovery'
 import { api } from '../services/api'
-import { Photo } from './Gallery'
+import { Photo, likeCountLabel } from './Gallery'
 import State from './State'
 import RelatedTutorials from './RelatedTutorials'
 import RegionSearch from './RegionSearch'
@@ -40,8 +40,8 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
   }, [imageId])
 
   async function like() {
-    const liked = await onLike(image)
-    if (typeof liked === 'boolean') detail.update({ liked })
+    const result = await onLike(image)
+    if (result) detail.update(result)
   }
 
   function closeDetail() {
@@ -77,9 +77,11 @@ export default function ImageDetail({ imageId, close, open, onLike, onSave, busy
                 {image.description && <p className="artwork-description">{image.description}</p>}
                 <div className="detail-actions">
                   <button type="button" className={'subtle-button ' + (image.liked ? 'detail-liked' : '')}
+                    aria-label={image.liked ? "Unlike" : "Like"} aria-describedby="detail-like-total"
                     aria-pressed={image.liked} disabled={busy !== null} onClick={like}>
                     <Heart size={17} fill={image.liked ? 'currentColor' : 'none'} />
                     {image.liked ? 'Unlike' : 'Like'}
+                    <span id="detail-like-total" className="detail-like-count">{likeCountLabel(image.like_count)}</span>
                   </button>
                   <button type="button" className="primary" onClick={() => onSave(image)}>
                     <Bookmark size={17} /> Save to moodboard

@@ -5,7 +5,8 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from ..artwork.metadata import ART_STYLES, DISCOVERY_STYLES, PHOTO_MEDIA, concepts, words
 from ..artwork.search import metadata_match, semantic_results
-from ..database import DEMO_USER, database
+from ..database import database
+from ..identity import current_user_id
 from ..recommendations.catalog import read_embeddings
 from ..recommendations.events import read_history, record_event
 from ..recommendations.ranking import rank_images
@@ -19,7 +20,7 @@ router = APIRouter()
 IMAGE_COLUMNS = """
     i.*, EXISTS (
         SELECT 1 FROM likes WHERE user_id = ? AND image_id = i.id
-    ) AS liked
+    ) AS liked, (SELECT COUNT(DISTINCT user_id) FROM likes WHERE image_id = i.id) AS like_count
 """
 IMAGE_SELECT = f"SELECT {IMAGE_COLUMNS} FROM images i"
 
@@ -50,7 +51,7 @@ def list_images(request, q="", category="", personalized=False, style="", ranked
                 NOT ? OR i.category IN (SELECT category FROM interests WHERE user_id = ?)
                 OR NOT EXISTS (SELECT 1 FROM interests WHERE user_id = ?)
             ) ORDER BY i.position, i.id
-        """, (DEMO_USER, category, category, personalized, DEMO_USER, DEMO_USER))
+        """, (current_user_id(), category, category, personalized, current_user_id(), current_user_id()))
         catalog = [image_data(row) for row in rows]
         candidates = catalog
         if supported_only:
@@ -65,10 +66,10 @@ def list_images(request, q="", category="", personalized=False, style="", ranked
             now = time()
             embeddings = read_embeddings(db)
             scope = training_scope(db)
-            history = read_history(db, DEMO_USER, now - DEFAULTS.history_days * DAY, now)
+            history = read_history(db, current_user_id(), now - DEFAULTS.history_days * DAY, now)
             styles = selected_styles(db)
             categories = {row["category"] for row in db.execute(
-                "SELECT category FROM interests WHERE user_id = ?", (DEMO_USER,)
+                "SELECT category FROM interests WHERE user_id = ?", (current_user_id(),)
             )}
         elif not query:
             return candidates
@@ -92,20 +93,20 @@ def liked_images():
     with database() as db:
         rows = db.execute(IMAGE_SELECT + """
             JOIN likes l ON l.image_id = i.id WHERE l.user_id = ? ORDER BY l.rowid DESC
-        """, (DEMO_USER, DEMO_USER))
+        """, (current_user_id(), current_user_id()))
         return [image_data(row) for row in rows]
 
 
 def selected_styles(db):
-    return {row["style"] for row in db.execute("SELECT style FROM style_interests WHERE user_id = ?", (DEMO_USER,))}
+    return {row["style"] for row in db.execute("SELECT style FROM style_interests WHERE user_id = ?", (current_user_id(),))}
 
 
 @router.put("/style-interests")
 def update_style_interests(update: StyleInterestUpdate):
     with database() as db:
-        db.execute("DELETE FROM style_interests WHERE user_id = ?", (DEMO_USER,))
-        db.executemany("INSERT INTO style_interests VALUES (?, ?)", [(DEMO_USER, style) for style in update.styles])
-        db.execute("UPDATE users SET onboarded = 1 WHERE id = ?", (DEMO_USER,))
+        db.execute("DELETE FROM style_interests WHERE user_id = ?", (current_user_id(),))
+        db.executemany("INSERT INTO style_interests VALUES (?, ?)", [(current_user_id(), style) for style in update.styles])
+        db.execute("UPDATE users SET onboarded = 1 WHERE id = ?", (current_user_id(),))
     return get_interests()
 
 
@@ -113,26 +114,26 @@ def update_style_interests(update: StyleInterestUpdate):
 def get_interests():
     with database() as db:
         selected = {row["category"] for row in db.execute(
-            "SELECT category FROM interests WHERE user_id = ?", (DEMO_USER,)
+            "SELECT category FROM interests WHERE user_id = ?", (current_user_id(),)
         )}
         styles = selected_styles(db)
-        user = db.execute("SELECT onboarded FROM users WHERE id = ?", (DEMO_USER,)).fetchone()
+        user = db.execute("SELECT onboarded, name FROM users WHERE id = ?", (current_user_id(),)).fetchone()
         covers = {}
         for row in db.execute("SELECT category, url FROM images ORDER BY position, id"):
             covers.setdefault(row["category"], row["url"])
     return {"available": [c for c in CATEGORIES if c in covers or c in selected],
             "selected": [c for c in CATEGORIES if c in selected], "covers": covers,
             "styles": [style for style in DISCOVERY_STYLES if style in styles],
-            "onboarded": bool(user["onboarded"])}
+            "onboarded": bool(user["onboarded"]), "profile_name": user["name"]}
 
 
 @router.put("/interests")
 def update_interests(update: InterestUpdate):
     with database() as db:
-        db.execute("DELETE FROM interests WHERE user_id = ?", (DEMO_USER,))
+        db.execute("DELETE FROM interests WHERE user_id = ?", (current_user_id(),))
         db.executemany("INSERT INTO interests VALUES (?, ?)",
-                       [(DEMO_USER, category) for category in update.categories])
-        db.execute("UPDATE users SET onboarded = 1 WHERE id = ?", (DEMO_USER,))
+                       [(current_user_id(), category) for category in update.categories])
+        db.execute("UPDATE users SET onboarded = 1 WHERE id = ?", (current_user_id(),))
     return get_interests()
 
 
@@ -141,21 +142,26 @@ def require_image(db, image_id):
         raise HTTPException(404, "Image not found.")
 
 
+def set_like(image_id, liked):
+    user_id = current_user_id()
+    with database() as db:
+        db.execute("BEGIN IMMEDIATE")
+        require_image(db, image_id)
+        if liked:
+            result = db.execute("INSERT OR IGNORE INTO likes VALUES (?, ?)", (user_id, image_id))
+        else:
+            result = db.execute("DELETE FROM likes WHERE user_id = ? AND image_id = ?", (user_id, image_id))
+        if result.rowcount:
+            record_event(db, user_id, image_id, "like" if liked else "unlike")
+        total = db.execute("SELECT COUNT(DISTINCT user_id) FROM likes WHERE image_id = ?", (image_id,)).fetchone()[0]
+    return {"liked": liked, "like_count": total}
+
+
 @router.put("/images/{image_id}/like")
 def like_image(image_id: int):
-    with database() as db:
-        require_image(db, image_id)
-        result = db.execute("INSERT OR IGNORE INTO likes VALUES (?, ?)", (DEMO_USER, image_id))
-        if result.rowcount:
-            record_event(db, DEMO_USER, image_id, "like")
-    return {"liked": True}
+    return set_like(image_id, True)
 
 
 @router.delete("/images/{image_id}/like")
 def unlike_image(image_id: int):
-    with database() as db:
-        require_image(db, image_id)
-        result = db.execute("DELETE FROM likes WHERE user_id = ? AND image_id = ?", (DEMO_USER, image_id))
-        if result.rowcount:
-            record_event(db, DEMO_USER, image_id, "unlike")
-    return {"liked": False}
+    return set_like(image_id, False)

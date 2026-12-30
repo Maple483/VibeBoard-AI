@@ -120,8 +120,9 @@ class ArtworkTests(unittest.TestCase):
             client.put("/api/images/1366919/like").raise_for_status()
             board = client.post("/api/moodboards", json={"name": "Saved reference"}).json()
             client.put(f"/api/moodboards/{board['id']}/images/775201").raise_for_status()
+            cookies = client.cookies
         import_artworks("met", 1, query="mountains", public_dir=self.root, client=FakeMuseum([from_met(MET)]))
-        with TestClient(app) as client:
+        with TestClient(app, cookies=cookies) as client:
             self.assertEqual([item["id"] for item in client.get("/api/likes").json()], [1366919, 775201])
             client.delete("/api/images/775201/like").raise_for_status()
             self.assertEqual([item["id"] for item in client.get("/api/likes").json()], [1366919])

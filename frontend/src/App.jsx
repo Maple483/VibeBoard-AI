@@ -87,6 +87,7 @@ function App() {
         window.history.replaceState(null, "", galleryHash(next.style, next.query))
       }
       setPage(next)
+      setLikeChanges({})
       setSearchInput(next.query ?? '')
       openDetail.current = null
       refreshOnClose.current = false
@@ -170,24 +171,25 @@ function App() {
     if (busy !== null) return
     setBusy(image.id)
     setActionError('')
+    let like
     try {
       if (remove) {
         await api.remove(boardId, image.id)
         setNotice('Removed from moodboard')
       } else {
-        await api.like(image.id, image.liked)
-        setLikeChanges(previous => ({ ...previous, [image.id]: !image.liked }))
+        like = await api.like(image.id, image.liked)
+        setLikeChanges(previous => ({ ...previous, [image.id]: like }))
       }
       setResource(previous => {
         if (previous.key !== resourceKey || !previous.value) return previous
         const images = isImageList ? previous.value : previous.value.images
-        const updated = remove || (isLikes && image.liked) ? images.filter(item => item.id !== image.id)
-          : images.map(item => item.id === image.id ? { ...item, liked: !image.liked } : item)
+        const updated = remove || (isLikes && !like?.liked) ? images.filter(item => item.id !== image.id)
+          : images.map(item => item.id === image.id ? { ...item, ...like } : item)
         return { ...previous, value: isImageList ? updated : { ...previous.value, images: updated } }
       })
       setRevision(value => value + 1)
       if (!remove) refreshRecommendations()
-      return remove ? undefined : !image.liked
+      return like
     } catch (error) { setActionError(error.message) }
     finally { setBusy(null) }
   }
@@ -240,7 +242,7 @@ function App() {
         </a>)}
       </nav>
       <div className="sidebar-bottom">
-        <div className="profile"><span className="avatar">D</span><span><strong>Demo user</strong><small>Personal workspace</small></span></div>
+        <div className="profile"><span className="avatar">{profile.profile_name?.[0] || "D"}</span><span><strong>{profile.profile_name || "Demo"}</strong><small>Personal workspace</small></span></div>
       </div>
     </aside>
     <main className="workspace">

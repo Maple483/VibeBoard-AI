@@ -3,7 +3,8 @@ from collections import defaultdict
 
 from fastapi import APIRouter, HTTPException, Response
 
-from ..database import DEMO_USER, database
+from ..database import database
+from ..identity import current_user_id
 from ..recommendations.catalog import read_embeddings
 from ..recommendations.moodboards import suggest_boards
 from ..recommendations.events import record_event
@@ -16,7 +17,7 @@ router = APIRouter(prefix="/moodboards")
 
 def require_board(db, board_id):
     row = db.execute("SELECT id, name FROM moodboards WHERE id = ? AND user_id = ?",
-                     (board_id, DEMO_USER)).fetchone()
+                     (board_id, current_user_id())).fetchone()
     if row is None:
         raise HTTPException(404, "Moodboard not found.")
     return dict(row)
@@ -32,7 +33,7 @@ def read_boards(db, image_id=None):
         ) AS already_saved
         FROM moodboards b LEFT JOIN moodboard_images m ON m.moodboard_id = b.id
         WHERE b.user_id = ? GROUP BY b.id ORDER BY b.id DESC
-    """, (image_id, DEMO_USER))
+    """, (image_id, current_user_id()))
     boards = [dict(row) for row in rows]
     for board in boards:
         saved = board.pop("already_saved")
@@ -52,7 +53,7 @@ def board_suggestions(image_id: ImageId, response: Response):
     response.headers["Cache-Control"] = "no-store"
     with database() as db:
         db.execute("BEGIN")
-        row = db.execute(IMAGE_SELECT + " WHERE i.id = ?", (DEMO_USER, image_id)).fetchone()
+        row = db.execute(IMAGE_SELECT + " WHERE i.id = ?", (current_user_id(), image_id)).fetchone()
         if row is None:
             raise HTTPException(404, "Image not found.")
         artwork = image_data(row)
@@ -63,7 +64,7 @@ def board_suggestions(image_id: ImageId, response: Response):
             FROM moodboard_images m JOIN images i ON i.id = m.image_id
             JOIN moodboards b ON b.id = m.moodboard_id
             WHERE b.user_id = ?
-        """, (DEMO_USER,)):
+        """, (current_user_id(),)):
             members[member["moodboard_id"]].append({
                 "id": member["id"], "styles": json.loads(member["styles"]), "subjects": json.loads(member["subjects"]),
             })
@@ -75,7 +76,7 @@ def board_suggestions(image_id: ImageId, response: Response):
 def create_board(board: MoodboardCreate):
     with database() as db:
         result = db.execute("INSERT INTO moodboards (user_id, name) VALUES (?, ?)",
-                            (DEMO_USER, board.name))
+                            (current_user_id(), board.name))
         return {"id": result.lastrowid, "name": board.name, "image_count": 0, "cover_url": None}
 
 
@@ -86,7 +87,7 @@ def get_board(board_id: int):
         rows = db.execute(IMAGE_SELECT + """
             JOIN moodboard_images m ON m.image_id = i.id
             WHERE m.moodboard_id = ? ORDER BY m.rowid DESC
-        """, (DEMO_USER, board_id)).fetchall()
+        """, (current_user_id(), board_id)).fetchall()
     return {**board, "images": [image_data(row) for row in rows]}
 
 
@@ -97,7 +98,7 @@ def save_image(board_id: int, image_id: int):
         require_image(db, image_id)
         result = db.execute("INSERT OR IGNORE INTO moodboard_images VALUES (?, ?)", (board_id, image_id))
         if result.rowcount:
-            record_event(db, DEMO_USER, image_id, "save")
+            record_event(db, current_user_id(), image_id, "save")
     return {"saved": True}
 
 

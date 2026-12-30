@@ -31,6 +31,10 @@ def initialize():
                 name TEXT NOT NULL,
                 onboarded INTEGER NOT NULL DEFAULT 0
             );
+            CREATE TABLE IF NOT EXISTS browser_profiles (
+                user_id INTEGER PRIMARY KEY REFERENCES users(id),
+                token_hash TEXT NOT NULL UNIQUE
+            );
             CREATE TABLE IF NOT EXISTS images (
                 id INTEGER PRIMARY KEY,
                 title TEXT NOT NULL,
@@ -82,6 +86,7 @@ def initialize():
                 image_id INTEGER REFERENCES images(id),
                 PRIMARY KEY (user_id, image_id)
             );
+            CREATE INDEX IF NOT EXISTS likes_public_count ON likes (image_id, user_id);
             CREATE TABLE IF NOT EXISTS moodboards (
                 id INTEGER PRIMARY KEY,
                 user_id INTEGER NOT NULL REFERENCES users(id),

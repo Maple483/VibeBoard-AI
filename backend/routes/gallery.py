@@ -5,7 +5,8 @@ from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 
-from ..database import DEMO_USER, database
+from ..database import database
+from ..identity import current_user_id
 from .images import IMAGE_SELECT, image_data, list_images
 
 router = APIRouter()
@@ -21,7 +22,7 @@ class GallerySessions:
     def create(self, style, query, ids):
         token = uuid4().hex
         with self.lock:
-            self.sessions[token] = (monotonic(), style, query, ids)
+            self.sessions[token] = (monotonic(), current_user_id(), style, query, ids)
             if len(self.sessions) > MAX_SESSIONS:
                 self.sessions.popitem(last=False)
         return token
@@ -33,10 +34,12 @@ class GallerySessions:
             if saved is None or now - saved[0] >= SESSION_SECONDS:
                 self.sessions.pop(token, None)
                 raise HTTPException(410, "This gallery session expired. Reload the gallery to continue.")
-            _, previous_style, previous_query, ids = saved
+            _, owner, previous_style, previous_query, ids = saved
+            if owner != current_user_id():
+                raise HTTPException(410, "This gallery session expired. Reload the gallery to continue.")
             if (style, query) != (previous_style, previous_query):
                 raise HTTPException(400, "This cursor belongs to a different gallery or search.")
-            self.sessions[token] = (now, style, query, ids)
+            self.sessions[token] = (now, owner, style, query, ids)
             self.sessions.move_to_end(token)
             return ids
 
@@ -104,7 +107,7 @@ def gallery(request: Request, response: Response, style: str = Query("", max_len
     if page_ids:
         placeholders = ", ".join("?" for _ in page_ids)
         with database() as db:
-            rows = db.execute(IMAGE_SELECT + f" WHERE i.id IN ({placeholders})", (DEMO_USER, *page_ids))
+            rows = db.execute(IMAGE_SELECT + f" WHERE i.id IN ({placeholders})", (current_user_id(), *page_ids))
             by_id = {row["id"]: image_data(row) for row in rows}
     next_offset = offset + len(page_ids)
     return {"images": [by_id[image_id] for image_id in page_ids if image_id in by_id],

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useId, useState } from 'react'
 import { Bookmark, Heart, ImageOff, X } from 'lucide-react'
 import { artworkStyle } from '../discovery'
 import useImpressions from '../hooks/useImpressions'
@@ -18,17 +18,23 @@ export function Photo({ src, fallbackSrc, alt, className = '', eager = false, re
       </div>
 }
 
+export function likeCountLabel(count = 0) {
+  return count.toLocaleString() + (count === 1 ? ' like' : ' likes')
+}
+
 function CardMedia({ image, onOpen, onLike, busy }) {
   const [loaded, setLoaded] = useState(null)
+  const countId = useId()
   return <div className={'pin-media shape-' + image.shape} data-impression-id={image.id} data-preview-ready={loaded === image.url}>
     <button type="button" className="pin-open" aria-label={'Open ' + image.title}
       onClick={() => onOpen(image.id)}>
       <Photo src={image.url} alt="" onLoad={() => setLoaded(image.url)} />
     </button>
     <button type="button" className={'like-button ' + (image.liked ? 'liked' : '')}
-      aria-label={(image.liked ? 'Unlike ' : 'Like ') + image.title} aria-pressed={image.liked}
+      aria-label={(image.liked ? 'Unlike ' : 'Like ') + image.title} aria-pressed={image.liked} aria-describedby={countId}
       disabled={busy === image.id} onClick={() => onLike(image)}>
-      <Heart size={18} fill={image.liked ? 'currentColor' : 'none'} />
+      <Heart size={15} fill={image.liked ? 'currentColor' : 'none'} />
+      <span id={countId}>{likeCountLabel(image.like_count)}</span>
     </button>
   </div>
 }
