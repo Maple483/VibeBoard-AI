@@ -1,0 +1,80 @@
+﻿[
+  {
+    "id": "graphite-value",
+    "title": "Graphite value and pencil grades",
+    "style": "Sketching",
+    "medium": "Graphite",
+    "technique": "Shading",
+    "difficulty": "beginner",
+    "terms": "pencil grade graphite degrees 2h 2b 4b hb tonal value dark light shadow shading"
+  },
+  {
+    "id": "graphite-blending",
+    "title": "Graphite blending and edge control",
+    "style": "Sketching",
+    "medium": "Graphite",
+    "technique": "Blending",
+    "difficulty": "beginner",
+    "terms": "blend blending smooth transition gradient edge smudge stump graphite"
+  },
+  {
+    "id": "line-weight",
+    "title": "Line weight and clean contours",
+    "style": "Line Art",
+    "medium": "Ink",
+    "technique": "Contour and line weight",
+    "difficulty": "beginner",
+    "terms": "line art stroke line weight contour outline thick thin pen silhouette"
+  },
+  {
+    "id": "one-point",
+    "title": "One-point perspective for rooms",
+    "style": "Architectural Drawing",
+    "medium": "Graphite",
+    "technique": "One-point perspective",
+    "difficulty": "beginner",
+    "terms": "perspective one point single vanishing point room interior hallway corridor horizon floor"
+  },
+  {
+    "id": "two-point",
+    "title": "Two-point perspective for buildings",
+    "style": "Architectural Drawing",
+    "medium": "Graphite",
+    "technique": "Two-point perspective",
+    "difficulty": "beginner",
+    "terms": "perspective two point vanishing points building corner exterior street facade horizon windows"
+  },
+  {
+    "id": "elevation",
+    "title": "Orthographic plans and elevations",
+    "style": "Architectural Drawing",
+    "medium": "Graphite",
+    "technique": "Orthographic projection",
+    "difficulty": "intermediate",
+    "terms": "orthographic floor plan elevations elevation parallel scale blueprint architectural drawings"
+  },
+  {
+    "id": "shade",
+    "title": "Matching a visible shade",
+    "style": "All",
+    "medium": "Any",
+    "technique": "Colour and value matching",
+    "difficulty": "beginner",
+    "terms": "colour color palette hex rgb shade pigment swatch warm cool mix matching"
+  },
+  {
+    "id": "getty-hatching",
+    "title": "Looking at Portraits: Portraits in Line",
+    "style": "Line Art",
+    "medium": "Ink",
+    "technique": "Hatching and cross-hatching",
+    "difficulty": "beginner",
+    "terms": "hatch hatching crosshatching cross hatching portrait faces line shade shadow pen ink",
+    "source_url": "https://www.getty.edu/education/for_teachers/curricula/portraits/portraits_lesson03.html",
+    "attribution": "J. Paul Getty Museum Education Staff (adapted by VibeBoard AI contributors)",
+    "sections": [
+      "In this adaptation of the Getty lesson, use parallel strokes for hatching and add a differently angled set for cross-hatching. Varying how closely the marks sit changes the perceived shadow. Practise on simple solid forms before using the technique in an ink portrait.\n\nMaterials: Drawing paper, a pencil for setting proportions, and an ink pen.\n1. Sketch a sphere and choose a direction for the light. Leave the brightest side mostly blank.\n2. Use spaced parallel lines for the middle value. Lay a second set across the first in the darkest part.\n3. Sketch the main proportions of a portrait lightly in pencil. Use the same hatching approach for the shadow shapes.\n4. Step back and compare the darkest and lightest parts. Add marks only where the values need separation.",
+      "The Getty lesson uses Vincent van Gogh's Portrait of Joseph Roulin as a classroom example of contrast built from drawn lines. The Coach indexes this adapted lesson text alongside original guides. It does not include the artwork reproduction or other site assets."
+    ]
+  }
+]

@@ -44,6 +44,23 @@ The first run requires internet access for the checkpoint and processor files. T
 
 The command processes the local gallery and stores 512-dimensional unit vectors, image fingerprints, the model name and revision, and suggested tags with cosine scores. Rerun it after adding or replacing an asset. Entries that match the file bytes, model revision, and tag prompts are skipped. Individual unreadable files are reported, and a later run can resume from the images already stored.
 
+## Visual RAG Art Coach
+
+The Coach covers **Sketching**, **Line Art**, and **Architectural Drawing**. Its starter library has eight technique guides divided into 16 evidence sections. [Original VibeBoard guides](backend/coach/guides.md) and the adapted [Getty Portraits in Line lesson](https://www.getty.edu/education/for_teachers/curricula/portraits/portraits_lesson03.html) are CC BY 4.0. The Getty adaptation credits the J. Paul Getty Museum Education Staff and includes no reproductions. The [Getty activities index](https://www.getty.edu/education/teachers/classroom_resources/tips_tools/index.html) is a browsing reference. Its page does not grant a general open license, so the Coach does not index it. [Getty reuse terms](https://www.getty.edu/legal/terms-of-use/)
+
+The browser crop uses VibeBoard's existing normalized coordinates. The reference projects informed the choice of responsive percentage crops, dedicated text embeddings, and independently optional vision generation. Their code was not copied. React Image Crop is ISC licensed. The document QA repository had no license file or README license grant at the reviewed revision. Lens & Language is MIT licensed. [React Image Crop](https://github.com/dominictobias/react-image-crop) · [Multimodal RAG QA](https://github.com/omarEssam-11/multimodal-rag-qa/tree/c36c26ba9817f6feb54647182f885eda9d4044ad) · [Lens & Language](https://github.com/tuliooassis/multimodal-rag-image-search/blob/bc5190eb91530cc05463882bf4d01ac3318306d6/LICENSE)
+
+From the repository root in Windows PowerShell, run `\.venv\Scripts\python.exe -m backend.scripts.ingest_coach` to build the document index in the configured SQLite database. The first Coach retrieval also builds the default offline index on demand. The default uses normalized hashed text vectors and keyword relevance, filters to the artwork's Coach styles and reranks by medium. To add semantic text retrieval, install the optional dependencies and run the explicit download and ingestion step:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.6,<3"
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements-coach.txt
+.\.venv\Scripts\python.exe -m backend.scripts.ingest_coach --semantic
+```
+
+MiniLM runs on CPU and stores its 384-dimensional text vectors alongside the default text vectors. CLIP remains in its own image/text space. Requests never download MiniLM weights. If the model is unavailable, the offline text index still works. [MiniLM model and Apache-2.0 license](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
+
+Run `\.venv\Scripts\python.exe -m backend.scripts.evaluate_coach` for the isolated eight-question offline retrieval evaluation. The initial corpus scores Recall@1 **1.000**, Recall@3 **1.000**, and MRR@3 **1.000**. Each test has one expected source. The small hand-authored set checks these guides and does not measure general retrieval or model answer quality.
 ## Community artwork and AI autofill
 
 Select **Upload Artwork** to preview a JPG, PNG, or WebP. The upload limit is 8 MiB, with sides from 16 to 4096 pixels and at most 16 megapixels. Choose **Generate AI suggestions** to suggest a title, style, subject, medium, and tags. The fields remain editable, and low-confidence suggestions can be blank. Autofill requires the optional cached CLIP model. The preview and manual fields work before CLIP setup.
