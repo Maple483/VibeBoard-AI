@@ -1,11 +1,11 @@
 import React, { useState } from 'react'
-import { Check, ArrowRight, Sparkles } from 'lucide-react'
+import { Check, ArrowRight, BookOpen, Sparkles } from 'lucide-react'
 import { Photo } from './Gallery'
 
 import { ART_STYLES } from '../discovery'
 
 export default function Interests({ profile, onSave }) {
-  const [selected, setSelected] = useState(profile.styles)
+  const [selected, setSelected] = useState(() => ART_STYLES.filter(({ name }) => profile.styles.includes(name)).map(({ name }) => name))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   async function submit(event) {
@@ -26,7 +26,8 @@ export default function Interests({ profile, onSave }) {
         const active = selected.includes(name)
         return <button type="button" key={name} className={'interest-tile ' + (active ? 'selected' : '')}
           aria-pressed={active} onClick={() => setSelected(active ? selected.filter(item => item !== name) : [...selected, name])}>
-          <Photo src={'/photos/' + cover} alt="" />
+          {cover ? <Photo src={'/photos/' + cover} alt="" /> :
+            <span className="interest-placeholder" aria-hidden="true"><BookOpen size={34} /></span>}
           <span className="tile-label">{name}</span>
           <span className="tile-check">{active && <Check size={16} />}</span>
         </button>

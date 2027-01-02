@@ -1,7 +1,7 @@
 import re
 from dataclasses import dataclass
 
-from ..artwork.metadata import CATEGORY_SUBJECT, DISCOVERY_STYLES, PHOTO_MEDIA, SUBJECTS, combine, concepts, words
+from ..artwork.metadata import CATEGORY_SUBJECT, DISCOVERY_STYLES, LEGACY_DISCOVERY_STYLES, PHOTO_MEDIA, SUBJECTS, combine, concepts, words
 
 
 @dataclass(frozen=True)
@@ -38,9 +38,12 @@ TECHNIQUES = {
     "radial symmetry": ("radial symmetry", "radial pattern", "radial design"),
     "impasto": ("impasto", "palette knife"),
 }
+TUTORIAL_STYLES = {**LEGACY_DISCOVERY_STYLES, **{
+    name: aliases for name, aliases in DISCOVERY_STYLES.items() if name not in ("Watercolor", "Mandala")
+}}
 STYLES = {
-    **{name.casefold(): aliases for name, aliases in DISCOVERY_STYLES.items()},
-    "architectural drawing": (*DISCOVERY_STYLES["Architectural Drawing"], "perspective"),
+    **{name.casefold(): aliases for name, aliases in TUTORIAL_STYLES.items()},
+    "architectural drawing": (*TUTORIAL_STYLES["Architectural Drawing"], "perspective"),
     "sketching": (*DISCOVERY_STYLES["Sketching"], "pencil sketch", "draw with pencil"),
     "mandala": ("mandala", "mandalas"),
     "cyberpunk": ("cyberpunk", "neon", "neon lit"),
@@ -120,7 +123,7 @@ def describe_artwork(image, tags):
     if not required_style and "digital art" in mediums and "cyberpunk" in concepts(metadata, STYLES):
         required_style = "cyberpunk"
     if not required_style:
-        priority = ("Cartoon", "Doodling", "Pop Art", "Architectural Drawing", "Fashion", "Line Art", "Sketching")
+        priority = ("Manga", "Cartoon", "Doodling", "Pop Art", "Architectural Drawing", "Fashion", "Line Art", "Sketching")
         required_style = next((style.casefold() for style in priority if style in structured_styles), "")
         if required_style == "sketching" and "Pencil Sketch" in structured_styles and "sketching" not in concepts(metadata, STYLES):
             required_style = ""
@@ -151,7 +154,7 @@ def match_traits(artwork, video, *, related=False):
         return None
     medium = tuple(term for term in artwork.mediums if term in video_medium)
     subject = tuple(term for term in artwork.required_subjects if term in video_subjects)
-    discovery_style = artwork.required_style in {style.casefold() for style in DISCOVERY_STYLES}
+    discovery_style = artwork.required_style in {style.casefold() for style in TUTORIAL_STYLES}
     specific_medium = {"watercolor", "oil pastel", "pastel", "oil painting", "acrylic", "gouache"}
     if artwork.mediums and not medium and (not discovery_style or specific_medium.intersection(artwork.mediums)):
         return None

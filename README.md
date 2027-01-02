@@ -147,9 +147,9 @@ Search **All moodboards** by name to select any other board, or choose **Create 
 
 ## Browse and search by style
 
-Home shows **All**, **Cartoon**, **Sketching**, **Doodling**, **Line Art**, **Pop Art**, **Architectural Drawing**, and **Fashion**. Open a card for a personalized gallery, or type a subject into the search bar. Home search spans the supported homepage styles. Gallery search keeps the selected style, and the style tabs keep the query. Try **Sketching** with **mountains**, **Cartoon** with **animals**, **Line Art** with **flowers**, or **Architectural Drawing** with **buildings**.
+Home shows seven horizontal art style tabs in this order: **Watercolor**, **Sketching**, **Line Art**, **Doodling**, **Manga**, **Cartoon**, and **Mandala**. Choose a style or start with the separate **All artwork** control. Search from Home across artwork styles, including legacy styles. Search inside a style keeps the selected filter, and changing tabs keeps the current query. Try **Watercolor** with **river**, **Sketching** with **mountains**, or **Line Art** with **flowers**. Existing gallery links, including `#gallery/architectural-drawing` for the Art Coach, still work.
 
-New users can select several styles and land in their personalized All gallery. All shows the union of the seven named styles. Artwork with multiple styles or exact gallery copies appears once. The gallery identifies copies by shared image URLs or stored fingerprints. Reference photos outside those styles remain available through the existing catalog and artwork features. Change these choices in **Interests**. The additive SQLite migration keeps existing category preferences and activity. Browse and recommendation ranking use selected styles, recent recorded subjects, and CLIP where available. Likes and saves carry more weight than views. Impressions provide a small novelty adjustment in style galleries. Drawing activity is absent from the ranking because the app does not record it.
+New users can select several styles and land in their personalized All gallery. All shows the union of the seven named styles. Artwork with multiple styles or exact gallery copies appears once. The gallery identifies copies by shared image URLs or stored fingerprints. Reference photos outside those styles remain available through the existing catalog and artwork features. Change these choices in **Interests**. The additive SQLite migration keeps existing category preferences and activity. Browse and recommendation ranking use current style interests, recent recorded subjects, and CLIP where available. Saved legacy interests stay in SQLite and prior activity still informs recommendations. Likes and saves carry more weight than views. Impressions provide a small novelty adjustment in style galleries. Drawing activity is absent from the ranking because the app does not record it.
 
 Each individual style gallery loads ten artworks at a time. All loads the finite collection in one request and shows an end-of-gallery message. Personalized slots use the existing adaptive or compatible learned ranker, with recorded subjects, style interests, and available CLIP vectors. Discovery slots favor unseen work, unfamiliar and varied subjects, and artwork that is visually distinct from earlier results. All picks come from the selected style.
 
@@ -244,7 +244,7 @@ Phase 3 uses existing CLIP tags when available. Generating embeddings is optiona
 
 ## Adaptive recommendations
 
-Open **Recommended for you** from Home to see a feed that ranks gallery images using your selected interests and your activity on artwork with CLIP embeddings. The recommendations API includes an explanation for each ranked artwork. Home search and style galleries still browse the catalog.
+Open `http://localhost:5173/#recommendations` to see the dedicated feed that ranks gallery images using your selected interests and your activity on artwork with CLIP embeddings. The recommendations API includes an explanation for each ranked artwork. Home search and style galleries still browse the catalog.
 
 - `backend/routes/recommendations.py` exposes `GET /api/recommendations?limit=20` and `POST /api/interactions`. Recommendations include an explanation and a relevance score. The displayed order also accounts for novelty and diversity.
 - SQLite records impressions, detail views, similar-image clicks, tutorial clicks, likes, unlikes, and saves with the local user ID, image ID, and server timestamp. The migration adds the event table without rewriting existing user data. The first recorded events are actions taken after the upgrade.
@@ -257,7 +257,7 @@ Open **Recommended for you** from Home to see a feed that ranks gallery images u
 
 1. Generate the CLIP embeddings with the PowerShell command in the CLIP section above.
 2. Select **Fashion** in Interests. In a fresh demo profile, these illustrations receive a boost in **Recommended for you**. The recommendation API includes the interest explanation.
-3. In **All** on Home, find **The forest boardwalk**. Open it, like it, and save it to a moodboard. Close the detail and reopen **Recommended for you** from Home.
+3. In **All artwork**, find an embedded artwork in one of your selected styles. Open it, like it, and save it to a moodboard. Close the detail and revisit `#recommendations`.
 4. Look for similar references such as **Into the woods** near the top. Its explanation can now reference the save. If you have an established history, repeat with a few related images for a clearer shift. Images you recently saw may appear later because of the novelty rule.
 
 The [recommendation endpoint](http://127.0.0.1:8000/api/recommendations?limit=20) can help compare the feed before and after.
@@ -327,7 +327,7 @@ This run used 36 real CLIP vectors and **180 simulated users** with 3,600 events
 
 ### Verify in the browser
 
-Start the backend and frontend using the PowerShell commands under **Start the app**. With the trained checkpoint at its default location, like or save two distinct embedded artworks, such as **The forest boardwalk** and **Somewhere in the mountains**. Open **Recommended for you** from Home and look for **Learned recommendations**. A checkpoint trained on simulated histories also shows **Demo model**. The recommendations API includes the ranking mode for each card. A profile with insufficient positive history shows **Adaptive baseline**.
+Start the backend and frontend using the PowerShell commands under **Start the app**. With the trained checkpoint at its default location, like or save two distinct embedded artworks, such as **The forest boardwalk** and **Somewhere in the mountains**. Open `http://localhost:5173/#recommendations` and look for **Learned recommendations**. A checkpoint trained on simulated histories also shows **Demo model**. The recommendations API includes the ranking mode for each card. A profile with insufficient positive history shows **Adaptive baseline**.
 
 To select a different checkpoint, set `VIBEBOARD_MODEL_PATH` in the backend terminal or the root `.env` before starting FastAPI. Run `evaluate_two_tower --checkpoint <path> --k 5` with the same database snapshot used for training when evaluating a custom path.
 

@@ -1,15 +1,14 @@
-export const ALL_STYLES = { name: '', slug: 'all', cover: 'styles/oil-pastel.jpg' }
-export const ART_STYLES = [
-  { name: 'Cartoon', slug: 'cartoon', cover: 'discovery/cartoon.jpg' },
+﻿export const ART_STYLES = [
+  { name: 'Watercolor', slug: 'watercolor', cover: 'styles/watercolor.jpg' },
   { name: 'Sketching', slug: 'sketching', cover: 'discovery/sketch.jpg' },
-  { name: 'Doodling', slug: 'doodling', cover: 'discovery/doodle.jpg' },
   { name: 'Line Art', slug: 'line-art', cover: 'discovery/line.jpg' },
-  { name: 'Pop Art', slug: 'pop-art', cover: 'discovery/pop.jpg' },
-  { name: 'Architectural Drawing', slug: 'architectural-drawing', cover: 'discovery/architecture.jpg' },
-  { name: 'Fashion', slug: 'fashion', cover: 'discovery/fashion.jpg' },
+  { name: 'Doodling', slug: 'doodling', cover: 'discovery/doodle.jpg' },
+  { name: 'Manga', slug: 'manga' },
+  { name: 'Cartoon', slug: 'cartoon', cover: 'discovery/cartoon.jpg' },
+  { name: 'Mandala', slug: 'mandala', cover: 'styles/mandala.jpg' },
 ]
 
-const legacyStyles = ['Mandala', 'Pencil Sketch', 'Oil Pastel', 'Watercolor', 'Acrylic', 'Digital Art']
+const legacyStyles = ['Pop Art', 'Architectural Drawing', 'Fashion', 'Pencil Sketch', 'Oil Pastel', 'Acrylic', 'Digital Art']
   .map(name => ({ name, slug: name.toLowerCase().replaceAll(' ', '-') }))
 export const GALLERY_STYLES = [...ART_STYLES, ...legacyStyles]
 

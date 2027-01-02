@@ -7,6 +7,7 @@ import numpy as np
 from fastapi.testclient import TestClient
 
 from backend import database
+from backend.artwork.metadata import DISCOVERY_STYLES, gallery_metadata
 from backend.image_ai.settings import EMBEDDING_DIM, MODEL_NAME, MODEL_REVISION, TAG_SET_ID
 from backend.main import app
 
@@ -96,8 +97,24 @@ class StyleSearchTests(unittest.TestCase):
         self.assertLess(after.index(850001004), before.index(850001004))
         self.assertEqual(set(before), set(after))
         self.assertTrue(all("Sketching" in image["styles"] for image in ranked("Sketching")))
-        self.assertEqual(self.client.put("/api/style-interests", json={"styles": ["Fashion"]}).json()["styles"], ["Fashion"])
-        self.assertIn("Fashion", ranked("All")[0]["styles"])
+        with database.database() as db:
+            db.execute("INSERT INTO style_interests VALUES (?, 'Fashion')", (database.DEMO_USER,))
+        self.assertEqual(self.client.put("/api/style-interests", json={"styles": ["Fashion"]}).status_code, 422)
+        response = self.client.put("/api/style-interests", json={"styles": ["Mandala", "Watercolor", "Manga"]})
+        self.assertEqual(response.json()["styles"], ["Watercolor", "Manga", "Mandala"])
+        self.assertTrue(set(ranked("All")[0]["styles"]) & {"Watercolor", "Manga", "Mandala"})
+        with database.database() as db:
+            self.assertEqual(db.execute("SELECT 1 FROM style_interests WHERE style='Fashion'").fetchone()[0], 1)
+
+    def test_manga_does_not_relabel_generic_cartoons(self):
+        self.assertEqual(tuple(DISCOVERY_STYLES),
+                         ("Watercolor", "Sketching", "Line Art", "Doodling", "Manga", "Cartoon", "Mandala"))
+        self.assertEqual(self.get("Manga"), [])
+        self.assertNotIn("Manga", gallery_metadata("Cartoon page", "Cartoon", "Fine Art")[0])
+        self.assertIn("Manga", gallery_metadata("Manga page", "Pen and ink manga", "Fine Art")[0])
+        self.assertEqual(gallery_metadata("Manga reference", "Photography", "Fine Art", styles=("Manga",))[0], "[]")
+        self.assertNotIn("Watercolor", gallery_metadata("River", "Oil painting with watercolor effects",
+                                                       "Fine Art", styles=("Watercolor",))[0])
 
     def test_discovery_examples_and_tutorial_scope(self):
         examples = [

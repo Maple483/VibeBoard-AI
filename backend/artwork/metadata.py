@@ -3,20 +3,24 @@ import re
 import unicodedata
 
 DISCOVERY_STYLES = {
-    "Cartoon": ("cartoon", "comic drawing", "comic strip"),
+    "Watercolor": ("watercolor", "watercolors", "watercolour", "watercolours", "aquarelle"),
     "Sketching": ("sketch", "sketching", "graphite", "pencil drawing"),
-    "Doodling": ("doodle", "doodles", "doodling"),
     "Line Art": ("line art", "line drawing", "contour drawing"),
+    "Doodling": ("doodle", "doodles", "doodling"),
+    "Manga": ("manga",),
+    "Cartoon": ("cartoon", "comic drawing", "comic strip"),
+    "Mandala": ("mandala", "mandalas"),
+}
+LEGACY_DISCOVERY_STYLES = {
     "Pop Art": ("pop art",),
     "Architectural Drawing": ("architectural drawing", "architectural sketch", "building perspective"),
     "Fashion": ("fashion illustration", "fashion drawing", "fashion plate", "fashion sketch", "croquis"),
 }
 ART_STYLES = {
     **DISCOVERY_STYLES,
-    "Mandala": ("mandala", "mandalas"),
+    **LEGACY_DISCOVERY_STYLES,
     "Pencil Sketch": ("pencil", "graphite"),
     "Oil Pastel": ("oil pastel", "oil pastels"),
-    "Watercolor": ("watercolor", "watercolors", "watercolour", "watercolours", "aquarelle"),
     "Acrylic": ("acrylic", "acrylics"),
     "Digital Art": ("digital art", "digital painting", "digital illustration", "computer generated illustration"),
 }
@@ -75,6 +79,10 @@ def combine(*groups):
 def gallery_metadata(title, medium, category, *, styles=(), subjects=(), tags=()):
     photograph = bool(concepts(medium, {"photo": PHOTO_MEDIA}))
     style_mediums = {name: aliases for name, aliases in ART_STYLES.items() if name != "Mandala"}
+    # Medium descriptions can mention watercolor as an effect on an oil or acrylic painting.
+    if set(words(medium)) & {"oil", "oils", "acrylic", "acrylics"}:
+        style_mediums.pop("Watercolor")
+        styles = tuple(style for style in styles if style != "Watercolor")
     inferred = concepts(medium, style_mediums) + concepts(title + " " + medium, {"Mandala": ART_STYLES["Mandala"]})
     styles = () if photograph else combine((item for item in styles if item in ART_STYLES), inferred)
     if "Pencil Sketch" in styles:

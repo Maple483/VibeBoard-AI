@@ -9,7 +9,7 @@ import LikedImages from './components/LikedImages'
 import BoardDialog from './components/BoardDialog'
 import ImageDetail from './components/ImageDetail'
 import State from './components/State'
-import StyleTabs, { styleTabId } from './components/StyleTabs'
+import { StyleTabs } from './components/StyleTabs'
 import GalleryFeed from './components/GalleryFeed'
 import MyArtwork from './components/MyArtwork'
 import UploadArtwork from './components/UploadArtwork'
@@ -248,7 +248,7 @@ function App() {
       </div>
     </aside>
     <main className="workspace">
-      <header className="topbar">
+      <header className={isHome ? "topbar topbar-home" : "topbar"}>
         <div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} />
           <strong>{pageLabel}</strong></div>
         {(isHome || recommending) && searchForm}
@@ -263,7 +263,7 @@ function App() {
       {isGallery && <div className="content">
         <div className="section-heading browse-heading">
           <div>
-            <h1>{recommending ? 'Recommended for you' : style || (query ? 'Search results' : 'All artwork')}</h1>
+            <h1 id={browsing ? "gallery-heading" : undefined}>{recommending ? 'Recommended for you' : style || (query ? 'Search results' : 'All artwork')}</h1>
             {query && <p>Results for “{query}”{style && ' in ' + style}</p>}
             {recommending && current.value?.length > 0 && <span className="feed-mode" role="status">
               {learned ? 'Learned recommendations' : 'Adaptive baseline'}
@@ -275,10 +275,10 @@ function App() {
           </a>}
         </div>
         {browsing && <div className="gallery-search">{searchForm}</div>}
-        {browsing && <StyleTabs style={style} select={selected => { window.location.hash = galleryHash(selected, query) }} />}
+        {browsing && <StyleTabs style={style} query={query} />}
         {actionError && <p role="alert" className="error">{actionError}</p>}
         <div id={browsing ? 'gallery-style-results' : undefined}
-          role={browsing ? 'tabpanel' : undefined} aria-labelledby={browsing ? styleTabId(style) : undefined}>
+          role={browsing ? 'region' : undefined} aria-labelledby={browsing ? 'gallery-heading' : undefined}>
           {browsing ? <GalleryFeed key={JSON.stringify([style, query, profile.styles])} style={style} query={query}
             emptyMessage={emptyMessage} likeChanges={likeChanges} onLike={updateImage}
             onSave={image => setDialog({ image })} onOpen={openImage} busy={busy}

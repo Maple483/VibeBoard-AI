@@ -15,7 +15,12 @@ logger = logging.getLogger(__name__)
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 IMAGE_TYPES = {"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}
 MEDIA = ("graphite pencil", "ink", "watercolor", "oil pastel", "oil paint", "acrylic", "digital illustration")
-STYLE_PROMPTS = {"Fashion": "fashion illustration", "Sketching": "loose hand drawn sketch", "Digital Art": "digital illustration"}
+STYLE_PROMPTS = {
+    "Fashion": "fashion illustration",
+    "Sketching": "loose hand drawn sketch",
+    "Digital Art": "digital illustration",
+    "Manga": "Japanese manga comic drawing",
+}
 
 
 async def read_limited(request: Request, limit: int):

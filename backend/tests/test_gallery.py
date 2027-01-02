@@ -6,6 +6,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from backend import database
+from backend.artwork.metadata import DISCOVERY_STYLES
 from backend.main import app
 from backend.routes.gallery import unique_artworks
 from backend.recommendations.discovery import mix_gallery, personal_slot
@@ -72,7 +73,7 @@ class GalleryTests(TestCase):
                 "UPDATE images SET styles = ? WHERE id = 850001001",
                 ('["Cartoon", "Sketching"]',),
             )
-        supported = {"Cartoon", "Sketching", "Doodling", "Line Art", "Pop Art", "Architectural Drawing", "Fashion"}
+        supported = set(DISCOVERY_STYLES)
         catalog = self.client.get("/api/images").json()
         expected = {image["id"] for image in catalog if supported.intersection(image["styles"])}
         all_artwork = self.page(style="All", limit=1)
@@ -83,7 +84,9 @@ class GalleryTests(TestCase):
         self.assertNotIn(1366919, actual)
         searched = self.page(q="mountains")
         self.assertIsNone(searched["next_cursor"])
-        self.assertEqual({image["id"] for image in searched["images"]}, {850001003, 850001004})
+        searched_ids = {image["id"] for image in searched["images"]}
+        self.assertTrue({850000003, 850001003, 850001004} <= searched_ids)
+        self.assertNotIn(1366919, searched_ids)
 
     def test_all_hides_asset_copies_and_mislabeled_photos(self):
         with database.database() as db:

@@ -1,37 +1,23 @@
-import React, { useRef } from 'react'
-import { ART_STYLES } from '../discovery'
+import React, { useLayoutEffect, useRef } from 'react'
+import { ART_STYLES, galleryHash } from '../discovery'
 
-const styles = ['', ...ART_STYLES.map(item => item.name)]
+export function StyleTabs({ style, query }) {
+  const active = useRef(null)
+  useLayoutEffect(() => {
+    const item = active.current
+    if (!item) return
+    const bar = item.parentElement
+    const rect = item.getBoundingClientRect()
+    const bounds = bar.getBoundingClientRect()
+    if (rect.left < bounds.left) bar.scrollLeft += rect.left - bounds.left
+    if (rect.right > bounds.right) bar.scrollLeft += rect.right - bounds.right
+  }, [style])
 
-function visibleStyles(style) {
-  return styles.includes(style) ? styles : [...styles, style]
-}
-
-export function styleTabId(style) {
-  return 'gallery-style-tab-' + visibleStyles(style).indexOf(style)
-}
-
-export default function StyleTabs({ style, select }) {
-  const tabs = useRef(null)
-  const options = visibleStyles(style)
-
-  function handleKey(event, index) {
-    const last = options.length - 1
-    const destinations = { ArrowLeft: index ? index - 1 : last, ArrowRight: index === last ? 0 : index + 1,
-      Home: 0, End: last }
-    const next = destinations[event.key]
-    if (next === undefined) return
-    event.preventDefault()
-    select(options[next])
-    tabs.current.children[next].focus()
-  }
-
-  return <div className="style-tabs" role="tablist" aria-label="Art styles" ref={tabs}>
-    {options.map((name, index) => <button type="button" role="tab" key={name}
-      id={styleTabId(name)} aria-controls="gallery-style-results"
-      aria-selected={name === style} tabIndex={name === style ? 0 : -1}
-      onKeyDown={event => handleKey(event, index)} onClick={() => select(name)}>
-      {name || 'All'}
-    </button>)}
+  return <div className="gallery-style-controls">
+    <nav className="style-tabs" aria-label="Art styles">
+      {ART_STYLES.map(({ name }) => <a key={name} href={galleryHash(name, query)}
+        ref={name === style ? active : null} aria-current={name === style ? 'page' : undefined}>{name}</a>)}
+    </nav>
+    <a className="style-all" href={galleryHash('', query)} aria-current={!style ? 'page' : undefined}>All artwork</a>
   </div>
 }

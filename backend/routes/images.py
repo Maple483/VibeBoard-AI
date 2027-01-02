@@ -57,7 +57,7 @@ def list_images(request, q="", category="", personalized=False, style="", ranked
         if supported_only:
             candidates = [
                 image for image in candidates
-                if DISCOVERY_STYLES.keys() & set(image["styles"])
+                if (ART_STYLES if query else DISCOVERY_STYLES).keys() & set(image["styles"])
                 and not concepts(image["medium"], {"photograph": PHOTO_MEDIA})
             ]
         if selected_style:
@@ -98,13 +98,17 @@ def liked_images():
 
 
 def selected_styles(db):
-    return {row["style"] for row in db.execute("SELECT style FROM style_interests WHERE user_id = ?", (current_user_id(),))}
+    return {row["style"] for row in db.execute(
+        "SELECT style FROM style_interests WHERE user_id = ?", (current_user_id(),)
+    ) if row["style"] in DISCOVERY_STYLES}
 
 
 @router.put("/style-interests")
 def update_style_interests(update: StyleInterestUpdate):
     with database() as db:
-        db.execute("DELETE FROM style_interests WHERE user_id = ?", (current_user_id(),))
+        placeholders = ", ".join("?" for _ in DISCOVERY_STYLES)
+        db.execute(f"DELETE FROM style_interests WHERE user_id = ? AND style IN ({placeholders})",
+                   (current_user_id(), *DISCOVERY_STYLES))
         db.executemany("INSERT INTO style_interests VALUES (?, ?)", [(current_user_id(), style) for style in update.styles])
         db.execute("UPDATE users SET onboarded = 1 WHERE id = ?", (current_user_id(),))
     return get_interests()

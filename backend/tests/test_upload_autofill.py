@@ -35,7 +35,7 @@ class AutofillTests(TestCase):
         model = Mock()
         vector = np.eye(1, EMBEDDING_DIM, dtype=np.float32)[0]
         text = np.zeros((len(ART_STYLES) + len(SUBJECTS) + len(MEDIA), EMBEDDING_DIM), dtype=np.float32)
-        text[0, 0] = .42
+        text[tuple(ART_STYLES).index("Cartoon"), 0] = .42
         text[len(ART_STYLES), 0] = .32
         text[-2, 0], text[-1, 0] = .28, .29
         model.encode_image.return_value = vector
