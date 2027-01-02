@@ -234,6 +234,11 @@ function App() {
           {searchInput && <button type="button" className="icon-button" aria-label="Clear search" onClick={clearSearch}><X size={16} /></button>}
           <button type="submit" className="icon-button search-submit" aria-label="Search"><Search size={18} /></button>
         </form>
+  const galleryFeed = (isHome || browsing) && <GalleryFeed key={JSON.stringify([style, query, profile.styles])}
+    style={style} query={query} emptyMessage={emptyMessage} likeChanges={likeChanges} onLike={updateImage}
+    onSave={image => setDialog({ image })} onOpen={openImage} busy={busy}
+    onImpression={trackInteraction} impressionsPaused={imageId !== null || dialog !== null} />
+
   return <div className="app-shell">
     <aside className="sidebar">
       <a href="#home" className="brand-link" aria-label="VibeBoard AI home"><Brand /></a>
@@ -256,7 +261,10 @@ function App() {
         <button type="button" className="top-create" onClick={() => setDialog({})}><Plus size={18} /><span>New board</span></button>
       </header>
 
-      {isHome && <StyleDiscovery />}
+      {isHome && <StyleDiscovery>
+        {actionError && <p role="alert" className="error">{actionError}</p>}
+        {galleryFeed}
+      </StyleDiscovery>}
       {section === "upload-artwork" && <UploadArtwork open={openImage} />}
       {section === "my-artwork" && <MyArtwork open={openImage} />}
 
@@ -279,10 +287,7 @@ function App() {
         {actionError && <p role="alert" className="error">{actionError}</p>}
         <div id={browsing ? 'gallery-style-results' : undefined}
           role={browsing ? 'region' : undefined} aria-labelledby={browsing ? 'gallery-heading' : undefined}>
-          {browsing ? <GalleryFeed key={JSON.stringify([style, query, profile.styles])} style={style} query={query}
-            emptyMessage={emptyMessage} likeChanges={likeChanges} onLike={updateImage}
-            onSave={image => setDialog({ image })} onOpen={openImage} busy={busy}
-            onImpression={trackInteraction} impressionsPaused={imageId !== null || dialog !== null} /> :
+          {browsing ? galleryFeed :
           <State error={current.error} loading={!current.value} retry={reload}
             empty={current.value?.length === 0 ? ['No images found', emptyMessage] : null}>
             {current.value && <Gallery images={current.value} onLike={updateImage}
