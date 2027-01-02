@@ -44,6 +44,44 @@ The first run requires internet access for the checkpoint and processor files. T
 
 The command processes the local gallery and stores 512-dimensional unit vectors, image fingerprints, the model name and revision, and suggested tags with cosine scores. Rerun it after adding or replacing an asset. Entries that match the file bytes, model revision, and tag prompts are skipped. Individual unreadable files are reported, and a later run can resume from the images already stored.
 
+## Verified watercolor import
+
+Use this Windows PowerShell command from the repository root after installing the CPU CLIP dependencies in **Generate CLIP embeddings and tags**:
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.scripts.import_watercolors --limit 100 --embed
+```
+
+The command restores the verified batch from stable museum object IDs and can look for more candidates if those records are unavailable or already present from an earlier import. Rerunning skips existing artwork and compatible CLIP embeddings, and repairs missing previews when the original image is available. The rest of the gallery, uploads, likes, moodboards and interaction history stay in the current database. Local previews live in the ignored `frontend/public/photos/imported/` directory. Keep that directory with your SQLite backup.
+
+OpenBrush's published schema contains an image, ID, artist, movement, genre, source filename and generated tags and descriptions. It lacks an authoritative medium, title and collection-record URL. A watercolor tag can describe the appearance of an oil painting or a coloured print. The importer records uncertain candidates in SQLite's `watercolor_review` table for review. The starter batch contains **0 OpenBrush and 100 Met watercolors**. [OpenBrush dataset card and CC0 license](https://huggingface.co/datasets/jaddai/openbrush)
+
+To prioritize independently reviewed OpenBrush examples on a future run, pass `--openbrush-review <file.json>`. Supply a JSON list of visually confirmed matches, each with `row_index`, `openbrush_id`, and `met_object_id`. The importer checks the row ID and artist against the collection record, confirms the Met medium and public-domain status, and reads the OpenBrush image. Existing artwork is deduplicated by collection URL, source ID and image hash. Increase the batch target if it is already full. You can inspect the review table with `SELECT source, source_id, reason, locator FROM watercolor_review ORDER BY source, source_id;`.
+
+The Met import uses public-domain object records, original museum attribution, verified watercolor medium and downloadable image previews. Oil, prints, photographs, and documents such as certificates are excluded from the verified painting batch. A local copy of the official Met Open Access CSV can serve as an optional candidate index with `--met-csv <path>`; the importer still checks each object against the live API. Downloads are rate-limited and resumed from SQLite. [The Met Collection API and Open Access terms](https://metmuseum.github.io/)
+
+### Coverage and gaps
+
+| Style | Existing local gallery after import | Suitable source for more |
+| --- | ---: | --- |
+| Watercolor | 144 | [The Met Open Access](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) |
+| Sketching | 12 | [Art Institute of Chicago public-domain drawings API](https://api.artic.edu/docs/) |
+| Line Art | 2 | [The Met Open Access](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) · Review pen and ink drawings individually |
+| Doodling | 2 | [Google Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset) · CC BY 4.0 stroke data, with attribution when rendered |
+| Manga | 0 | [Rakuten Kitazawa historical manga on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Tagosaku_to_Mokube_no_Tokyo_Kenbutsu.jpg) · Verify rights on each page |
+| Cartoon | 2 | [Library of Congress American Cartoon Prints rights](https://wwws.loc.gov/rr/print/res/621_cpam.html) |
+| Mandala | 1 | [Art Institute of Chicago public-domain collection API](https://api.artic.edu/docs/) · Verify object type and public-domain status |
+
+The small styles use existing, correctly labelled artwork. Manga starts empty. Local totals on a fresh checkout differ if you have earlier museum imports or community uploads.
+
+The new watercolors use the existing CLIP model. Phase 5 compares checkpoint training metadata against the eligible embedded catalog. A checkpoint trained before this import falls back to adaptive ranking until it is retrained. To train and evaluate against the expanded gallery with simulated histories:
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.scripts.train_two_tower --history simulated --seed 42 --output models/vibeboard-watercolor.pt
+.\.venv\Scripts\python.exe -m backend.scripts.evaluate_two_tower --checkpoint models/vibeboard-watercolor.pt --k 5
+$env:VIBEBOARD_MODEL_PATH = "models/vibeboard-watercolor.pt"
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
 ## Visual RAG Art Coach
 
 The Coach covers **Sketching**, **Line Art**, and **Architectural Drawing**. Its starter library has eight technique guides divided into 16 evidence sections. [Original VibeBoard guides](backend/coach/guides.md) and the adapted [Getty Portraits in Line lesson](https://www.getty.edu/education/for_teachers/curricula/portraits/portraits_lesson03.html) are CC BY 4.0. The Getty adaptation credits the J. Paul Getty Museum Education Staff and includes no reproductions. The [Getty activities index](https://www.getty.edu/education/teachers/classroom_resources/tips_tools/index.html) is a browsing reference. Its page does not grant a general open license, so the Coach does not index it. [Getty reuse terms](https://www.getty.edu/legal/terms-of-use/)

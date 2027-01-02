@@ -1,4 +1,6 @@
+import json
 import logging
+import re
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -25,7 +27,9 @@ def prepare_image(data):
         return output.getvalue(), shape
 
 
-def persist_artwork(artwork, content, shape, public_dir, known_hashes=()):
+def persist_artwork(artwork, content, shape, public_dir, known_hashes=(), *, watercolor=False):
+    if not re.fullmatch(r"[a-z]+-[a-z0-9_]+", f"{artwork.source}-{artwork.source_id}"):
+        raise ValueError("Invalid artwork source identifier.")
     fingerprint = sha256(content).hexdigest()
     url = f"/photos/imported/{artwork.source}-{artwork.source_id}.jpg"
     path = Path(public_dir) / url.lstrip("/")
@@ -39,6 +43,11 @@ def persist_artwork(artwork, content, shape, public_dir, known_hashes=()):
         duplicate = db.execute("SELECT 1 FROM artwork_imports WHERE sha256 = ?", (fingerprint,)).fetchone()
         if not existing and (duplicate or fingerprint in known_hashes):
             return False
+        if watercolor and not existing and db.execute(
+            "SELECT 1 FROM images WHERE source_url = ? OR original_url = ?",
+            (artwork.source_url, artwork.original_url),
+        ).fetchone():
+            return False
         if existing and path.is_file():
             return False
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -49,15 +58,22 @@ def persist_artwork(artwork, content, shape, public_dir, known_hashes=()):
             temporary.replace(path)
             if existing:
                 return True
+            styles, subjects, tags = gallery_metadata(artwork.title, artwork.medium, artwork.category,
+                                                      styles=artwork.styles, subjects=artwork.subjects, tags=artwork.tags)
+            # Watercolor underdrawings can mention graphite without being standalone sketches.
+            if watercolor:
+                styles = json.dumps(artwork.styles)
             image_id = db.execute("""
                 INSERT INTO images (title, artist, medium, category, url, attribution, source_url,
                                     original_url, license, shape, styles, subjects, tags, position)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM images))
             """, (artwork.title, artwork.artist, artwork.medium, artwork.category, url, artwork.attribution,
                   artwork.source_url, artwork.original_url, artwork.license, shape,
-                  *gallery_metadata(artwork.title, artwork.medium, artwork.category))).lastrowid
+                  styles, subjects, tags)).lastrowid
             db.execute("INSERT INTO artwork_imports VALUES (?, ?, ?, ?)",
                        (artwork.source, artwork.source_id, image_id, fingerprint))
+            if watercolor:
+                db.execute("INSERT INTO watercolor_batch VALUES (?)", (image_id,))
         finally:
             temporary.unlink(missing_ok=True)
     return True

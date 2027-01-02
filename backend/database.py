@@ -71,6 +71,16 @@ def initialize():
                 sha256 TEXT NOT NULL UNIQUE,
                 PRIMARY KEY (source, source_id)
             );
+            CREATE TABLE IF NOT EXISTS watercolor_batch (
+                image_id INTEGER PRIMARY KEY REFERENCES images(id) ON DELETE CASCADE
+            );
+            CREATE TABLE IF NOT EXISTS watercolor_review (
+                source TEXT NOT NULL,
+                source_id TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                locator TEXT NOT NULL,
+                PRIMARY KEY (source, source_id)
+            );
             CREATE TABLE IF NOT EXISTS style_interests (
                 user_id INTEGER NOT NULL REFERENCES users(id),
                 style TEXT NOT NULL,

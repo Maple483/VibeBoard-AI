@@ -19,7 +19,8 @@ PUBLIC_DIR = Path(__file__).resolve().parents[2] / "frontend" / "public"
 logger = logging.getLogger(__name__)
 
 
-def generate_embeddings(public_dir=PUBLIC_DIR, encoder_factory=CLIPEncoder, imported_source=None, community_only=False):
+def generate_embeddings(public_dir=PUBLIC_DIR, encoder_factory=CLIPEncoder, imported_source=None,
+                        community_only=False, watercolor_only=False):
     initialize()
     with database() as db:
         images = db.execute("""
@@ -30,8 +31,9 @@ def generate_embeddings(public_dir=PUBLIC_DIR, encoder_factory=CLIPEncoder, impo
             WHERE (NOT ? OR c.image_id IS NOT NULL) AND (? IS NULL OR EXISTS (
                 SELECT 1 FROM artwork_imports a WHERE a.image_id = i.id AND a.source = ?
             ))
+            AND (NOT ? OR EXISTS (SELECT 1 FROM watercolor_batch w WHERE w.image_id = i.id))
             ORDER BY i.position, i.id
-        """, (MODEL_NAME, MODEL_REVISION, community_only, imported_source, imported_source)).fetchall()
+        """, (MODEL_NAME, MODEL_REVISION, community_only, imported_source, imported_source, watercolor_only)).fetchall()
 
     counts = Counter(updated=0, skipped=0, failed=0)
     encoder = None
@@ -82,10 +84,12 @@ def main():
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--community", action="store_true", help="Only process community uploads.")
     source.add_argument("--source", choices=SOURCES, help="Limit generation to imported artwork from a museum.")
+    source.add_argument("--watercolors", action="store_true", help="Only process the verified watercolor batch.")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     try:
-        counts = generate_embeddings(encoder_factory=lambda: CLIPEncoder(device=args.device), imported_source=args.source, community_only=args.community)
+        counts = generate_embeddings(encoder_factory=lambda: CLIPEncoder(device=args.device), imported_source=args.source,
+                                     community_only=args.community, watercolor_only=args.watercolors)
     except (ImportError, OSError, RuntimeError, ValueError) as error:
         logger.error("Embedding generation stopped: %s", error)
         return 1

@@ -18,7 +18,7 @@ HEADERS = {"User-Agent": "VibeBoardAI/1.0 (public-domain artwork importer)"}
 @dataclass(frozen=True)
 class Artwork:
     source: str
-    source_id: int
+    source_id: int | str
     title: str
     artist: str
     medium: str
@@ -28,6 +28,9 @@ class Artwork:
     original_url: str
     preview_url: str
     license: str = "CC0 1.0"
+    styles: tuple[str, ...] = ()
+    subjects: tuple[str, ...] = ()
+    tags: tuple[str, ...] = ()
 
 
 def category_for(title, subject_hint=""):
